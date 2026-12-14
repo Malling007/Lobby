@@ -295,7 +295,7 @@ const Rider = (() => {
       r(hipX-5,hipY-6,13,3,shade);
       l(hipX+4,hipY-22,hipX+6,hipY-13,accent);
     }
-    if(style==="skeleton"){
+    if(style==="skeleton"&&!look.top){
       l(badgeX+2,badgeY-3,badgeX+1,badgeY+10,accent,2);
       for(let j=0;j<3;j++)r(badgeX-5+j,badgeY+j*4,15-2*j,2,accent);
     }

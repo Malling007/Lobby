@@ -14,13 +14,13 @@
     "score": "high",
     "rate": 50000,
     "unit": " pts",
-    "version": "6.4",
+    "version": "6.4.1",
     "release": "2026-12-14",
     "cover": "/art/skate.png",
     "thumbnail": "/art/skate-card.png",
     "featured": 1,
     "status": "published",
     "ratio": 1.7777777777777777,
-    "notes": "SKATE 6.4 joins Lobby with Endless, Free Skate, Time Attack, Hardcore and Daily Run."
+    "notes": "Fixed the Skeleton skin so its ribs stay hidden under equipped tops."
   }
 ]
