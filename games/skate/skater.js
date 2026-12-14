@@ -256,6 +256,29 @@ const Rider = (() => {
     leg(-frontLeg);leg(frontLeg);
     const frontArm=tuckGrip?grip.hand===1:sideView>.3;
     arm(!frontArm);
+    // Keep the pack behind the shoulder, and turn it with the skater.
+    const packX=3-20*face+lean*.55,packY=-17+tuckGrip*5;
+    function pack(){
+      const {kind,detail}=item("bag"),h=kind==="mini"?14:22;
+      const panel=(x,y,w,height,ink)=>{
+        const u=packX+x,v=packY+y;
+        poly([torso(u,v),torso(u+w,v),torso(u+w,v+height),torso(u,v+height)],ink);
+      };
+      panel(-8,-8,17,h,edge);panel(-6,-6,13,h-4,color("bag"));
+      panel(-6,-6,13,2,detail);
+      if(kind==="jet"){
+        for(const x of [-5,2]){
+          panel(x,-4,4,16,detail);panel(x,10,4,2,"#bbbdc4");
+        }
+      }else{
+        panel(-5,h-17,11,6,edge);panel(-4,h-16,9,4,detail);
+        if(kind==="pack"&&item("bag").id===3){
+          panel(-9,-12,19,6,edge);panel(-7,-11,15,3,detail);
+        }
+      }
+    }
+    const backView=sideView<-.52;
+    if(look.bag&&!backView)pack();
     function shirt(points,col){
       const flutter=loose?2+lift*2+Math.sin(g.t*10)*1.3:0;
       poly(points.map(([a,b])=>torso(a*(1-.28*Math.abs(sideView)-fall*.22+(loose?.22:0))-b*lean/26-(b>0?flutter:0),b*(1-tuckGrip*.26)+(b>0?flutter:0))),col);
@@ -275,21 +298,6 @@ const Rider = (() => {
       else if(item("top").id%3===1)r(badgeX-10,badgeY+5,18,3,ink);
       else Pixels.spark(badgeX-3,badgeY+2,5,ink);
     }
-    if(look.bag){
-      const [u,v]=torso(-11,-15);
-      const short=item("bag").kind==="mini",h=short?12:21;
-      r(u-10,v-6,15,h,edge);r(u-8,v-4,11,h-4,color("bag"));
-      r(u-9,v+2,10,3,item("bag").detail);
-      if(look.bag===3){r(u-11,v-10,15,5,edge);r(u-10,v-9,13,3,item("bag").detail);}
-      if(look.bag===4)for(const d of [-8,-1]){r(u+d,v-5,3,20,item("bag").detail);r(u+d,v+14,3,3,"#bbbdc4");}
-      l(u,v-5,hipX+5,hipY-6,color("bag"),3);
-    }
-    if(look.neck){
-      const [u,v]=torso(3,-11);
-      l(headX-8,headY+11,u,v,color("neck"),2);l(u,v,headX+1,headY+9,color("neck"),2);
-      disk(u,v,item("neck").kind==="coin"?3:2,color("neck"));
-      if(item("neck").kind==="beads")for(let j=1;j<=3;j++)for(const d of [-1,1])disk(u+j*d,v-j*2,1,item("neck").detail);
-    }
     if(!g.dead)r(hipX-10,hipY+1,7,2,accent);
     if(!g.dead&&(style==="hood"||style==="beanie")){
       r(hipX-5,hipY-6,13,3,shade);
@@ -303,7 +311,28 @@ const Rider = (() => {
       disk(badgeX+dx,badgeY+dy,2,"#fff2c9");r(badgeX+dx,badgeY+dy,1,1,trim);
     }
     if(!g.dead&&style==="backwards")r(hipX-4,hipY-10,15,2,trim);
+    if(look.bag&&!backView){
+      const shoulder=torso(4-5*face+lean*.6,packY-5);
+      for(const [w,ink] of [[5,edge],[3,color("bag")]]){
+        l(...torso(packX,packY-4),...shoulder,ink,w);
+        l(...shoulder,...torso(3-4*face+lean*.2,-6),ink,w);
+      }
+    }
+    if(look.neck&&!backView){
+      const {kind,detail}=item("neck"),ink=color("neck");
+      const mid=6+face*3+lean*.5,base=-22+tuckGrip*7;
+      const pendant=torso(mid,base+12);
+      for(const side of [-1,1]){
+        const start=torso(mid+side*6,base);
+        l(...start,...pendant,edge,4);l(...start,...pendant,ink,2);
+        if(kind==="beads")for(let j=1;j<=3;j++)disk(...torso(mid+side*(6-1.5*j),base+3*j),1,detail);
+      }
+      const radius=kind==="coin"?3:1;
+      disk(...pendant,radius+1,edge);disk(...pendant,radius,ink);
+      if(kind==="coin")disk(...pendant,1,detail);
+    }
     arm(frontArm);
+    if(look.bag&&backView)pack();
     const hx=headX,hy=headY;
     function b(a,d,w,h,col){r(hx+(face<0?-a-w:a),hy+d,w,h,col);}
     b(-7,-8,15,16,edge);b(-5,5,11,6,edge);b(5,-3,5,7,edge);
@@ -311,15 +340,18 @@ const Rider = (() => {
     b(0,-4,6,9,skin);b(5,0,4,3,skin);b(0,4,6,2,skin);
     b(4,-2,2,3,edge);b(4,4,3,1,shadow);b(-7,-4,7,8,hair);
     b(-8,-2,3,7,edge);b(-5,0,3,3,skin);b(-3,2,2,4,edge);
-    if(sideView<-.52){b(-6,-5,13,10,hair);b(-5,5,11,2,shadow);}
+    if(backView){b(-6,-5,13,10,hair);b(-5,5,11,2,shadow);}
     if(style==="ghost"){
       disk(hx,hy-4,11,edge);disk(hx,hy-4,9,cloth);
-      b(-10,-5,18,15,cloth);b(-5,-6,13,10,shadow);b(-3,-4,2,5,accent);b(4,-4,2,5,accent);
+      b(-10,-5,18,15,cloth);
+      if(!backView){b(-5,-6,13,10,shadow);b(-3,-4,2,5,accent);b(4,-4,2,5,accent);}
       for(let i=0;i<3;i++)b(-10+i*6,7,4,5,cloth);
     }else if(style==="skeleton"){
       disk(hx,hy-4,10,edge);disk(hx,hy-4,8,skin);
-      b(-6,-5,6,5,edge);b(4,-5,4,5,edge);b(1,0,2,2,edge);
-      b(-3,4,10,4,skin);for(let i=0;i<3;i++)b(-2+i*3,5,1,3,edge);
+      if(!backView){
+        b(-6,-5,6,5,edge);b(4,-5,4,5,edge);b(1,0,2,2,edge);
+        b(-3,4,10,4,skin);for(let i=0;i<3;i++)b(-2+i*3,5,1,3,edge);
+      }
     }
     const hat=look.hat?item("hat").kind:({cap:"cap",backwards:"backwards",beanie:"beanie",tourist:"bucket",hood:"hood"})[style]||"bare";
     const cut=look.hair?item("hair").kind:style;
@@ -364,20 +396,34 @@ const Rider = (() => {
       if(hat==="beanie"){b(-8,-12,14,5,crown);b(-10,-7,18,4,band);b(-9,-7,16,2,crown);}
       else{const brim=hat==="backwards"?-15:-1;b(brim,-6,16,3,edge);b(brim+1,-6,13,1,crown);b(-5,-12,7,1,"#fff4cb88");}
     }
-    if(look.eyes||style==="tourist"){
+    const skull=style==="skeleton",wideHead=skull||style==="ghost";
+    if((look.eyes||style==="tourist")&&!backView){
       const lens=color("eyes","#69fcff");
-      b(-4,-2,14,3,edge);b(1,-2,8,2,lens);
-      if(item("eyes").kind==="round")disk(hx+Math.round(4*face),hy,3,lens);
-      if(item("eyes").kind==="visor"){b(-4,-3,14,5,edge);b(-3,-2,12,3,lens);}
-      if(item("eyes").kind==="mirror"){b(2,-2,5,3,lens);b(5,-2,2,2,"#fff4d2");}
-      b(2,-2,2,1,"#fff3da");
+      const {kind}=item("eyes"),row=skull?-3:style==="ghost"?-2:-1;
+      b(-7,row-1,17,2,edge);
+      if(kind==="visor"){
+        b(-7,row-3,17,6,edge);b(-6,row-2,15,4,lens);b(3,row-2,4,1,"#fff3da");
+      }else for(const center of wideHead?[-3,6]:[5]){
+        if(kind==="round"){
+          const x=hx+(face<0?-center-1:center);
+          disk(x,hy+row,4,edge);disk(x,hy+row,3,lens);
+        }else{
+          b(center-4,row-3,9,6,edge);b(center-3,row-2,7,4,lens);
+          if(kind==="mirror")b(center+1,row-1,2,3,"#fff4d2");
+        }
+        b(center-2,row-2,2,1,"#fff3da");
+      }
     }
     if(look.ears){
-      b(-9,-11,4,12,edge);b(-7,-13,11,3,color("ears"));b(-10,-5,9,10,edge);
-      b(-9,-4,7,8,color("ears"));b(-7,-2,3,4,item("ears").detail);
-      if(look.ears===2)disk(hx-6*face,hy,3,item("ears").detail);
-      if(look.ears===3)b(-9,-3,7,2,"#fff4d2");
-      if(look.ears===4){b(-7,1,2,6,edge);b(-6,6,11,2,edge);b(4,5,3,3,color("ears"));}
+      const ear=wideHead?-10:-7,bandY=wideHead||hat!=="bare"?-15:-12;
+      const ink=color("ears"),detail=item("ears").detail;
+      b(ear-1,bandY+3,4,-bandY-2,edge);b(ear+1,bandY+1,4,4,edge);
+      b(ear+3,bandY,5-ear,4,edge);b(ear+3,bandY+1,4-ear,2,ink);
+      b(ear+1,bandY+2,3,2,ink);b(ear,bandY+4,2,-bandY-5,ink);
+      b(ear-4,-5,9,10,edge);b(ear-3,-4,7,8,ink);b(ear-1,-2,3,4,detail);
+      if(look.ears===2)disk(hx+(face<0?-ear-1:ear),hy,3,detail);
+      if(look.ears===3)b(ear-3,-3,7,2,"#fff4d2");
+      if(look.ears===4&&!backView){b(ear,1,2,6,edge);b(ear+1,6,5-ear,2,edge);b(4,5,3,3,ink);}
     }
   }
   return {draw,particle};
