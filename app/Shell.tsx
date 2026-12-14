@@ -12,6 +12,7 @@ import {
   UserRound,
   X,
   LogOut,
+  Link2,
   Settings,
   Shield,
   ChevronRight,
@@ -55,6 +56,8 @@ type Context = {
   toast: (v: string) => void
   reload: () => Promise<void>
   account: () => void
+  logout: () => Promise<void>
+  invite: () => void
 }
 export const useLobby = () => useContext(Lobby)
 const Lobby = createContext<Context>(null!)
@@ -76,10 +79,13 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
     [query, search] = useState('')
   const modal = useRef<HTMLDialogElement>(null)
   const [transfer, offer] = useState<Library | null>(null)
+  const reloadId = useRef(0)
   const reload = useCallback(async () => {
+    const request = ++reloadId.current
     try {
-      const guest = (await get<Library>(guestKey)) || {}
+      const guest = (await get<Library>(guestKey).catch(() => null)) || {}
       const me = cloud ? await api('me') : null
+      if (request !== reloadId.current) return
       setAdmin(!!me?.admin)
       setLogged(!!me?.logged)
       setUser(me?.profile || null)
@@ -95,7 +101,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
     } catch (err) {
       toast(message(err))
     } finally {
-      setReady(true)
+      if (request === reloadId.current) setReady(true)
     }
   }, [])
   useEffect(() => {
@@ -164,10 +170,48 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
   function account() {
     open('account')
   }
+  async function logout() {
+    try {
+      const { error } = await auth()!.auth.signOut({ scope: 'local' })
+      if (error) throw error
+      reloadId.current++
+      setAdmin(false)
+      setUser(null)
+      setLib({})
+      setLogged(false)
+      offer(null)
+      location.replace('/')
+    } catch {
+      open('')
+      toast('Could not sign out. Check your connection and try again.')
+    }
+  }
+  async function invite() {
+    const url = location.origin + '/signup'
+    try {
+      await navigator.clipboard.writeText(url)
+      toast('Sign-up link copied')
+    } catch {
+      window.prompt('Copy this sign-up link', url)
+    }
+  }
   return (
     <MotionConfig reducedMotion="user">
       <Lobby.Provider
-        value={{ lib, games: playable, ready, user, logged, admin, patch, toast, reload, account }}
+        value={{
+          lib,
+          games: playable,
+          ready,
+          user,
+          logged,
+          admin,
+          patch,
+          toast,
+          reload,
+          account,
+          logout,
+          invite,
+        }}
       >
         <header>
           <div className="wrap bar">
@@ -189,9 +233,16 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
               </button>
               <span className="divider" />
               {cloud && !logged ? (
-                <button className="signin" onClick={account}>
-                  Sign in
-                </button>
+                <>
+                  <button className="signin" onClick={account}>
+                    Sign in
+                  </button>
+                  {page !== 'signup' && (
+                    <Link className="join" href="/signup">
+                      Create account
+                    </Link>
+                  )}
+                </>
               ) : (
                 <button aria-label="Profile menu" className="avatar" onClick={() => open('menu')}>
                   {user ? <img src={user.avatar} alt={user.username} /> : <UserRound size={20} />}
@@ -201,7 +252,9 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
                 <>
                   <button className="scrim" aria-label="Close menu" onClick={() => open('')} />
                   <div className="menu" onClick={() => open('')}>
-                    <strong>{user?.username || 'Guest player'}</strong>
+                    <strong>
+                      {user?.username || (logged ? 'Finish your profile' : 'Guest player')}
+                    </strong>
                     {user ? (
                       <Link href={'/profile/' + user.username}>
                         <UserRound />
@@ -224,16 +277,16 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
                       </Link>
                     )}
                     {logged && (
-                      <button
-                        onClick={async () => {
-                          await auth()?.auth.signOut()
-                          router.replace('/')
-                          await reload()
-                        }}
-                      >
-                        <LogOut />
-                        Sign out
-                      </button>
+                      <>
+                        <button onClick={invite}>
+                          <Link2 />
+                          Copy sign-up link
+                        </button>
+                        <button onClick={logout}>
+                          <LogOut />
+                          Sign out
+                        </button>
+                      </>
                     )}
                   </div>
                 </>
@@ -273,8 +326,35 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
           {page === 'home' && <HomePage all={games} />}
           {page === 'browse' && <Browse />}
           {page === 'library' && <LibraryPage />}
-          {page === 'play' && <Player key={id} game={playable.find((g) => g.slug === id)!} />}
+          {page === 'play' && (
+            <Player key={id + ':' + (user?.id || 'guest')} game={playable.find((g) => g.slug === id)!} />
+          )}
           {page === 'settings' && <SettingsPage />}
+          {page === 'signup' && (
+            <section className="joinPage">
+              {!ready ? (
+                <p>Loading…</p>
+              ) : logged ? (
+                <>
+                  <h1>Signed in{user ? ' as ' + user.username : ''}</h1>
+                  <p>Share the sign-up link with friends, or sign out to create another account.</p>
+                  <button className="primary" onClick={invite}>
+                    <Link2 />
+                    Copy sign-up link
+                  </button>
+                  <button className="secondary" onClick={logout}>
+                    Sign out
+                  </button>
+                </>
+              ) : cloud ? (
+                <Account initialSignup close={() => router.replace('/')} />
+              ) : (
+                <p>
+                  Registration is unavailable. <Link href="/">Play as a guest</Link>
+                </p>
+              )}
+            </section>
+          )}
           {page === 'profile' && <ProfilePage username={id} />}
           {page === 'admin' && admin && <Admin />}
         </main>

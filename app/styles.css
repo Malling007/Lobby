@@ -1151,3 +1151,128 @@ fieldset {
     aspect-ratio: 3/4;
   }
 }
+
+.join {
+  background: var(--lime);
+  color: #101210;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 11px 16px;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+.joinPage {
+  margin: clamp(8px, 5vh, 60px) auto;
+  max-width: 460px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: clamp(20px, 4vw, 36px);
+  border-radius: 22px;
+}
+.joinPage h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.joinPage p,
+.joinPage legend,
+.dialogBody legend,
+.dialogBody p {
+  color: #bbbbc3;
+  font-size: 14px;
+}
+.joinPage .primary,
+.dialogBody form .primary {
+  width: 100%;
+  margin-top: 4px;
+}
+.joinPage .secondary,
+.joinPage > button {
+  margin-top: 16px;
+}
+.accountTools {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+form small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.35;
+  font-size: 13px;
+}
+form p[role='alert'] {
+  color: #ffb5ab;
+}
+form fieldset {
+  min-width: 0;
+}
+form legend {
+  margin-bottom: 8px;
+}
+form button[type='button']:not([aria-pressed]):hover,
+.guestLink:hover {
+  color: var(--lime);
+}
+.guestLink {
+  display: block;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .bar:has(.join) {
+    display: flex;
+    justify-content: space-between;
+  }
+  .bar:has(.join) nav {
+    gap: 16px;
+  }
+  .tools:has(.join) {
+    gap: 6px;
+  }
+  .tools:has(.join) .divider {
+    display: none;
+  }
+  .tools:has(.join) .signin {
+    padding: 0 9px;
+    border: none;
+    background: none;
+    font-size: 14px;
+  }
+}
+@media (max-width: 850px) {
+  .join {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+  .joinPage .avatars {
+    gap: 6px;
+  }
+  .joinPage .avatars img {
+    height: 36px;
+    width: 36px;
+  }
+}
+@media (max-width: 380px) {
+  .tools:has(.join) {
+    gap: 0;
+  }
+  .tools:has(.join) .signin {
+    padding: 0 6px;
+  }
+  .bar:has(.join) .logo {
+    font-size: 22px;
+    gap: 4px;
+  }
+  .bar:has(.join) .logo img {
+    width: 25px;
+  }
+}
+@media (max-width: 345px) {
+  .bar:has(.join) .logo img {
+    display: none;
+  }
+}

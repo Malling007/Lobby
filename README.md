@@ -17,7 +17,11 @@ Guest mode loads the repository catalog and saves favorites, scores, game saves,
 
 ## Enable the backend
 
-The connected Supabase organization had no free project slot at launch. No existing project was changed. When you have a dedicated project, use Stockholm if available. Alternatively install Docker, run npx supabase init, then npx supabase start from the project root for a local stack. Check the CLI output for your local API URL, client key and server key. The CLI applies migrations when starting a fresh database.
+The public site uses the dedicated Lobby Supabase project in Stockholm. Share [Create account](https://lobby-malling007.vercel.app/signup) with friends. Choose a username, avatar and password. Sign in with your current username after a rename. These accounts have no recovery email. Sign out from the profile menu or Settings. Guest data stays on this device unless you accept Transfer.
+
+For username accounts, apply both SQL migrations in order. Set NEXT_PUBLIC_USERNAME_LOGIN=true, the public Supabase URL and publishable key, SUPABASE_ANON_JWT (the project anon JWT), and LOBBY_EDGE_KEY (generate a unique value with openssl rand -hex 32). Keep the latter on the Next.js server. Run node --env-file=.env.local scripts/bundle-edge.mjs to produce the single index.ts for the lobby Edge Function. Deploy it with JWT verification enabled. The bundle contains only the digest of the server key. Rebuild and deploy this function after changes to the player API, shared validation or the server key. Supabase supplies the database credentials inside the function. Registration uses a random non-deliverable alias in Supabase Auth. It cannot grant an administrator role.
+
+Direct database mode and admin publishing require additional configuration.
 
 1. For a fresh hosted project run the SQL in [the migration](supabase/migrations/20261214063536_lobby.sql) once in its SQL editor. This creates the tables, roles for the app, policies, views, functions and four storage buckets. Only the server can write to the tables.
 2. Merge the variables from .env.example into the ignored .env.local. Preserve any existing Vercel variables and the local owner email. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY together. Set SUPABASE_SECRET_KEY to the server secret. Generate BUNDLE_SIGNING_SECRET with openssl rand -hex 32. Keep secrets out of public variables.
@@ -52,9 +56,8 @@ After changing public variables redeploy the app. A local production build uses 
 
 Run the browser checks with the guest app running. Set BASE_URL for a deployed site, TEST_GAME_ORIGIN for another standalone host and CHROMIUM for a local Chromium executable. Tests take screenshots under test-results. Browser tests use an isolated guest context. Only run gameplay tests against a guest release or development database to avoid counting test plays.
 
-The database tests use temporary PostgreSQL through PGlite with local substitutes for Supabase auth and storage schemas. They cover permissions, score checks, username rules, version changes and rollback. Auth redirects, email delivery and signed storage uploads require integration tests against a configured Supabase project.
+The database tests use temporary PostgreSQL through PGlite with local substitutes for Supabase auth and storage schemas. They cover permissions, score checks, username rules, version changes and rollback. Run BASE_URL=http://localhost:3000 ISOLATED_SUPABASE=1 node tests/accounts.mjs only with a fresh, isolated Supabase project. This creates two test users and lists their IDs in test-results/account-ids.jsonl for cleanup. Remove the test users before launch. Email delivery and signed storage uploads require separate integration tests.
 
 ## More
 
 [Add games](ADDING_GAMES.md) · [SDK](LOBBY_SDK.md) · [CrazyGames](CRAZYGAMES.md) · [Artwork prompts](ARTWORK.md) · [Development conventions](AGENTS.md)
-

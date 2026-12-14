@@ -91,23 +91,37 @@ function Edit({ done }: { done: () => void }) {
     </form>
   )
 }
-export function Account({ close }: { close: () => void }) {
-  const { logged, user, reload } = useLobby()
-  const [signup, toggle] = useState(false),
+export function Account({
+  close,
+  initialSignup = false,
+}: {
+  close: () => void
+  initialSignup?: boolean
+}) {
+  const { logged, user, reload, logout } = useLobby()
+  const [signup, toggle] = useState(initialSignup),
+    [avatar, select] = useState(avatars[0]),
+    [useEmail, switchEmail] = useState(false),
     [feedback, report] = useState(''),
     [busy, set] = useState(false)
+  const usernameLogin = process.env.NEXT_PUBLIC_USERNAME_LOGIN === 'true'
   const email = process.env.NEXT_PUBLIC_EMAIL_LOGIN === 'true',
     google = process.env.NEXT_PUBLIC_GOOGLE_LOGIN === 'true'
+  const byName = usernameLogin && !useEmail
   if (logged && !user)
     return (
       <>
         <h2>Choose your profile</h2>
         <Edit done={close} />
+        <button className="secondary" onClick={logout}>
+          Sign out
+        </button>
       </>
     )
   return (
     <>
       <h2>{signup ? 'Create account' : 'Sign in'}</h2>
+      {signup && <p>Save your favorites and pick up where you left off on any device.</p>}
       {google && (
         <button
           className="secondary"
@@ -122,14 +136,25 @@ export function Account({ close }: { close: () => void }) {
           Continue with Google
         </button>
       )}
-      {email && (
+      {(email || byName) && (
         <form
           onSubmit={async (e) => {
             e.preventDefault()
             set(true)
-            const fields = new FormData(e.currentTarget),
-              creds = { email: String(fields.get('email')), password: String(fields.get('password')) }
+            report('')
+            const fields = new FormData(e.currentTarget)
+            const password = String(fields.get('password'))
             try {
+              if (byName) {
+                await api(signup ? 'register' : 'login', {
+                  username: fields.get('username'),
+                  password,
+                  avatar,
+                })
+                location.replace(location.pathname === '/signup' ? '/' : location.pathname)
+                return
+              }
+              const creds = { email: String(fields.get('email')), password }
               const client = auth()!.auth
               const result = signup
                 ? await client.signUp({
@@ -150,34 +175,119 @@ export function Account({ close }: { close: () => void }) {
             }
           }}
         >
-          <label>
-            Email
-            <input type="email" name="email" required />
-          </label>
+          {byName ? (
+            <label>
+              Username
+              <input
+                name="username"
+                required
+                pattern="[a-zA-Z0-9_]{3,20}"
+                title="3 to 20 letters, numbers or underscores"
+                autoCapitalize="none"
+                autoComplete="username"
+                spellCheck={false}
+                minLength={3}
+                maxLength={20}
+              />
+              {signup && <small>3 to 20 letters, numbers or underscores</small>}
+            </label>
+          ) : (
+            <label>
+              Email
+              <input type="email" autoComplete="email" name="email" required />
+            </label>
+          )}
           <label>
             Password
-            <input type="password" name="password" required minLength={8} />
+            <input
+              type="password"
+              name="password"
+              autoComplete={signup ? 'new-password' : 'current-password'}
+              required
+              minLength={8}
+              maxLength={128}
+            />
+            {signup && (
+              <small>
+                At least 8 characters.
+                {byName ? ' Save your password. Email recovery is unavailable.' : ''}
+              </small>
+            )}
           </label>
+          {byName && signup && (
+            <fieldset>
+              <legend>Choose an avatar</legend>
+              <div className="avatars">
+                {avatars.map((a, i) => (
+                  <button type="button" key={a} aria-pressed={a === avatar} onClick={() => select(a)}>
+                    <img alt={'Avatar ' + (i + 1)} src={a} />
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {feedback && <p role="alert">{feedback}</p>}
           <button className="primary" disabled={busy}>
             {signup ? 'Create account' : 'Sign in'}
           </button>
-          <button type="button" onClick={() => toggle(!signup)}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              toggle(!signup)
+              report('')
+            }}
+          >
             {signup ? 'Already a member? Sign in' : 'Create account'}
           </button>
+          {usernameLogin && email && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                switchEmail(!useEmail)
+                report('')
+              }}
+            >
+              Use {byName ? 'email' : 'username'} instead
+            </button>
+          )}
         </form>
       )}
-      {!google && !email && <p>Guest play is available. Account registration is closed.</p>}
-      <p role="status">{feedback}</p>
+      {!usernameLogin && !google && !email && (
+        <p>Guest play is available. Account registration is closed.</p>
+      )}
+      {!email && !byName && <p role="status">{feedback}</p>}
+      {initialSignup && (
+        <Link className="guestLink" href="/">
+          Continue as guest
+        </Link>
+      )}
     </>
   )
 }
 export function SettingsPage() {
-  const { user, logged, account, ready } = useLobby()
+  const { user, logged, account, ready, logout, invite } = useLobby()
   const [autoplay, auto] = useState(true)
   useEffect(() => auto(localStorage.getItem('autoplay') !== 'off'), [])
   return (
     <div className="narrow">
       <h1>Settings</h1>
+      {ready && logged && (
+        <div className="accountTools">
+          <button className="secondary" onClick={invite}>
+            Copy sign-up link
+          </button>
+          <button className="secondary" onClick={logout}>
+            Sign out
+          </button>
+        </div>
+      )}
+      {ready && cloud && !logged && (
+        <Link className="primary" href="/signup">
+          Create account
+        </Link>
+      )}
       <label className="preference">
         <input
           type="checkbox"

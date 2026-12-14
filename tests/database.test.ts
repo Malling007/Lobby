@@ -24,6 +24,13 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
       "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint);",
     )
     await pg.exec(readFileSync('supabase/migrations/20261214063536_lobby.sql', 'utf8'))
+    await pg.exec(readFileSync('supabase/migrations/20261214173131_account_limits.sql', 'utf8'))
+    const attempt = () => pg.query<{ ok: boolean }>("select allow_account_attempt('test',true) as ok")
+    await pg.exec('set role service_role')
+    for (let i = 0; i < 9; i++) assert.equal((await attempt()).rows[0].ok, i < 8)
+    await pg.exec('set role authenticated')
+    await assert.rejects(attempt())
+    await pg.exec('reset role')
     const store = (g: object) => pg.query('select store_game($1::jsonb)', [JSON.stringify(g)])
     for (const game of seed) await store(game)
     const uid = crypto.randomUUID(),

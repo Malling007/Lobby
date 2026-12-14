@@ -8,7 +8,7 @@ export default async function Page({ params }: Props) {
   const [page = 'home', id = ''] = route
   if (
     route.length > 2 ||
-    !['home', 'browse', 'library', 'settings', 'admin', 'play', 'profile'].includes(page) ||
+    !['home', 'browse', 'library', 'settings', 'signup', 'admin', 'play', 'profile'].includes(page) ||
     !!id !== ['profile', 'play'].includes(page)
   )
     notFound()
