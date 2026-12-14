@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
@@ -74,6 +75,9 @@ export async function catalog(all = false): Promise<Game[]> {
   }
   return local
 }
+// The layout and a direct game visit can share one catalog read per request.
+export const publicCatalog = cache(() => catalog())
+
 export function bundlePath(bundle: string) {
   const until = Date.now() + 21600000
   const token = createHmac('sha256', process.env.BUNDLE_SIGNING_SECRET!)

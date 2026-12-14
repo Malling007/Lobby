@@ -64,7 +64,30 @@ try {
     assert.deepEqual(me.library, {})
     assert.equal((await api(page, 'admin')).status, 403)
     assert.equal((await api(page, 'library', { slug: 'skate', favorite: true })).status, 200)
-    await page.reload()
+    await page.addInitScript(() => {
+      window.sawGuestLinks = false
+      new MutationObserver(() => {
+        if (document.querySelector('header .signin, header .join')) window.sawGuestLinks = true
+      }).observe(document, { childList: true, subtree: true })
+    })
+    await page.reload({ waitUntil: 'networkidle' })
+    await button(page, 'Profile menu').waitFor()
+    const nav = page.locator(i === 1 ? 'header nav' : 'nav.mobile')
+    const requests = []
+    const trackProfile = (req) => {
+      if (req.url().endsWith('/api/me')) requests.push(req)
+    }
+    page.on('request', trackProfile)
+    await nav.getByText('Browse').click()
+    await page.locator('.browse').waitFor()
+    await nav.getByText('Library').click()
+    await page.getByRole('heading', { name: 'Favorites' }).waitFor()
+    await page.getByRole('link', { name: 'Lobby home' }).click()
+    await page.locator('.hero').waitFor()
+    assert.equal(await page.locator('header .avatar img').getAttribute('alt'), player)
+    assert.equal(await page.evaluate(() => window.sawGuestLinks), false)
+    assert.equal(requests.length, 0)
+    page.off('request', trackProfile)
     await button(page, 'Profile menu').click()
     await button(page, 'Copy sign-up link').click()
     await page.getByText('Sign-up link copied').waitFor()

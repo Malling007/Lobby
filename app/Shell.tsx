@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import { get, set, update } from 'idb-keyval'
 import {
@@ -47,6 +47,7 @@ import { Account, ProfilePage, SettingsPage } from './Account'
 const Admin = dynamic(() => import('./Admin'))
 type Context = {
   games: Game[]
+  upcoming: Game[]
   lib: Library
   user: Profile | null
   logged: boolean
@@ -68,7 +69,9 @@ const nav = [
   ['library', 'Library', LibraryBig],
 ] as const
 const guestKey = 'lobby-guest-v1'
-export default function Shell({ page, id, games }: { page: string; id: string; games: Game[] }) {
+export default function Shell({ children, games }: { children: React.ReactNode; games: Game[] }) {
+  const { route = [] } = useParams<{ route?: string[] }>()
+  const [page = 'home', id = ''] = route
   const router = useRouter()
   const [lib, setLib] = useState<Library>({}),
     [user, setUser] = useState<Profile | null>(null),
@@ -85,8 +88,12 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
   const reload = useCallback(async () => {
     const request = ++reloadId.current
     try {
-      const guest = (await get<Library>(guestKey).catch(() => null)) || {}
-      const me = cloud ? await api('me') : null
+      const [guest, me] = await Promise.all([
+        get<Library>(guestKey)
+          .then((value) => value ?? {})
+          .catch(() => ({})),
+        cloud ? api('me') : null,
+      ])
       if (request !== reloadId.current) return
       setDeveloper(me?.profile && typeof me.developer === 'boolean' ? me.developer : undefined)
       setAdmin(!!me?.admin)
@@ -124,6 +131,10 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
     window.addEventListener('keydown', keys)
     const subscription = auth()?.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
+        reloadId.current++
+        setLogged(false)
+        offer(null)
+        open('')
         setDeveloper(undefined)
         setUser(null)
         setAdmin(false)
@@ -174,6 +185,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
   const links = nav.map(([key, title, Icon]) => (
     <Link
       key={key}
+      prefetch
       href={key === 'home' ? '/' : '/' + key}
       aria-current={page === key ? 'page' : undefined}
     >
@@ -216,6 +228,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
         value={{
           lib,
           games: playable,
+          upcoming: games.filter((g) => g.status === 'soon'),
           ready,
           user,
           logged,
@@ -231,7 +244,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
       >
         <header>
           <div className="wrap bar">
-            <Link href="/" className="logo" aria-label="Lobby home">
+            <Link href="/" prefetch className="logo" aria-label="Lobby home">
               <img src="/icon.svg" width="36" height="36" alt="" />
               Lobby
             </Link>
@@ -248,7 +261,9 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
                 <Search size={22} />
               </button>
               <span className="divider" />
-              {cloud && !logged ? (
+              {cloud && !ready ? (
+                <span className="avatar" aria-hidden="true" />
+              ) : cloud && !logged ? (
                 <>
                   <button className="signin" onClick={account}>
                     Sign in
@@ -339,43 +354,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
               </button>
             </div>
           )}
-          {page === 'home' && <HomePage all={games} />}
-          {page === 'browse' && <Browse />}
-          {page === 'library' && <LibraryPage />}
-          {page === 'play' && (
-            <Player
-              key={id + ':' + (user?.id || 'guest') + ':' + developer}
-              game={playable.find((g) => g.slug === id)!}
-            />
-          )}
-          {page === 'settings' && <SettingsPage />}
-          {page === 'signup' && (
-            <section className="joinPage">
-              {!ready ? (
-                <p>Loading…</p>
-              ) : logged ? (
-                <>
-                  <h1>Signed in{user ? ' as ' + user.username : ''}</h1>
-                  <p>Share the sign-up link with friends, or sign out to create another account.</p>
-                  <button className="primary" onClick={invite}>
-                    <Link2 />
-                    Copy sign-up link
-                  </button>
-                  <button className="secondary" onClick={logout}>
-                    Sign out
-                  </button>
-                </>
-              ) : cloud ? (
-                <Account initialSignup close={() => router.replace('/')} />
-              ) : (
-                <p>
-                  Registration is unavailable. <Link href="/">Play as a guest</Link>
-                </p>
-              )}
-            </section>
-          )}
-          {page === 'profile' && <ProfilePage username={id} />}
-          {page === 'admin' && admin && <Admin />}
+          {children}
         </main>
         <nav className="mobile">{links}</nav>
         <dialog
@@ -434,6 +413,51 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
     </MotionConfig>
   )
 }
+export function PlayPage({ game }: { game: Game }) {
+  const { user, developer } = useLobby()
+  return <Player key={game.slug + ':' + (user?.id || 'guest') + ':' + developer} game={game} />
+}
+
+export function LobbyPage({ page, id }: { page: string; id: string }) {
+  const router = useRouter()
+  const { ready, logged, user, invite, logout, admin } = useLobby()
+  return (
+    <>
+      {page === 'home' && <HomePage />}
+      {page === 'browse' && <Browse />}
+      {page === 'library' && <LibraryPage />}
+      {page === 'settings' && <SettingsPage />}
+      {page === 'signup' && (
+        <section className="joinPage">
+          {!ready ? (
+            <p>Loading…</p>
+          ) : logged ? (
+            <>
+              <h1>Signed in{user ? ' as ' + user.username : ''}</h1>
+              <p>Share the sign-up link with friends, or sign out to create another account.</p>
+              <button className="primary" onClick={invite}>
+                <Link2 />
+                Copy sign-up link
+              </button>
+              <button className="secondary" onClick={logout}>
+                Sign out
+              </button>
+            </>
+          ) : cloud ? (
+            <Account initialSignup close={() => router.replace('/')} />
+          ) : (
+            <p>
+              Registration is unavailable. <Link href="/">Play as a guest</Link>
+            </p>
+          )}
+        </section>
+      )}
+      {page === 'profile' && <ProfilePage username={id} />}
+      {page === 'admin' && admin && <Admin />}
+    </>
+  )
+}
+
 export function Favorite({ game: g }: { game: Game }) {
   const { lib, patch, ready, toast } = useLobby(),
     on = !!lib[g.slug]?.favorite
@@ -638,8 +662,8 @@ export function Row({
     </section>
   )
 }
-function HomePage({ all }: { all: Game[] }) {
-  const { games, lib } = useLobby()
+function HomePage() {
+  const { games, upcoming, lib } = useLobby()
   const featured = games.filter((g) => g.featured).sort((a, b) => a.featured - b.featured)
   const popular = games
     .filter((g) => g.plays)
@@ -661,8 +685,8 @@ function HomePage({ all }: { all: Game[] }) {
       <Row title="New releases" list={releases} more="/browse" icon={<Zap fill="currentColor" />} />
       {games.length > 1 && <Row title="Popular games" list={popular} icon={<Flame />} />}
       {games.length > 3 && <Browse embedded />}
-      <Row title="Coming soon" list={all.filter((g) => g.status === 'soon')} icon={<CalendarDays />} />
-      {!all.length && <Empty text="No games published yet." />}
+      <Row title="Coming soon" list={upcoming} icon={<CalendarDays />} />
+      {!games.length && !upcoming.length && <Empty text="No games published yet." />}
     </>
   )
 }

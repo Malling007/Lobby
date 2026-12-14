@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
-import { catalog, identity } from '../../lib/server'
-import Shell from '../Shell'
-import { cloud } from '../../lib/model'
+import { publicCatalog, identity } from '../../../lib/server'
+import { LobbyPage, PlayPage } from '../../Shell'
+import { cloud } from '../../../lib/model'
 type Props = { params: Promise<{ route?: string[] }> }
 export default async function Page({ params }: Props) {
   const { route = [] } = await params
@@ -13,7 +13,10 @@ export default async function Page({ params }: Props) {
   )
     notFound()
   if (page === 'admin' && (!cloud || !(await identity()).admin)) redirect('/')
-  const games = await catalog()
-  if (page === 'play' && !games.some((g) => g.slug === id && g.status === 'published')) notFound()
-  return <Shell page={page} id={id} games={games} />
+  if (page === 'play') {
+    const game = (await publicCatalog()).find((g) => g.slug === id && g.status === 'published')
+    if (!game) notFound()
+    return <PlayPage game={game} />
+  }
+  return <LobbyPage page={page} id={id} />
 }
