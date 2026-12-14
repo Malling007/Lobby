@@ -1,0 +1,13 @@
+sdk
+tests
+supabase
+test-results
+dist
+.local
+*.md
+.env*
+starter
+scripts
+*.tsbuildinfo
+
+archive

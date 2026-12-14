@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "skate",
+    "title": "SKATE",
+    "description": "Kickflip over gaps, grind rails and chain tricks across eight city spots.",
+    "controls": "Choose Spil, then Endless and Fortsæt. Switch to English with the language button. Press Space to jump, then A, S, D or W to trick. Hold F before landing for a manual and release to bank points. P pauses and H shows all controls. Lobby tracks your Endless best.",
+    "categories": [
+      "Sports",
+      "Arcade"
+    ],
+    "devices": [
+      "Keyboard"
+    ],
+    "score": "high",
+    "rate": 50000,
+    "unit": " pts",
+    "version": "6.4",
+    "release": "2026-12-14",
+    "cover": "/art/skate.png",
+    "thumbnail": "/art/skate-card.png",
+    "featured": 1,
+    "status": "published",
+    "ratio": 1.7777777777777777,
+    "notes": "SKATE 6.4 joins Lobby with Endless, Free Skate, Time Attack, Hardcore and Daily Run."
+  }
+]

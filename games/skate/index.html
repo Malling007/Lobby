@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SKATE 6.4</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #100e23; height: 100dvh; display:grid; place-items:center; overflow:hidden }
+    main { width:min(100vw,177.77778dvh); aspect-ratio:16/9; position:relative }
+    #setName {position:absolute;left:62%;top:41%;width:29%;height:10%;box-sizing:border-box;font:600 min(2vw,3.55vh) monospace;padding:1%;background:#15132c;color:#fff4d8;border:2px solid #6ffbd7}
+    canvas { display:block; width:100%; height:100%; image-rendering:pixelated; touch-action:none }
+    button { position:absolute; border:0; padding:0; color:transparent; background:transparent; cursor:pointer }
+    button:focus-visible { outline:3px solid #fff4bb; outline-offset:3px }
+    button:disabled { cursor:default }
+    #sound,#help,#pause { top:4.167%; width:4.375%; height:7.778% }
+    #sound { right:2.8125% }
+    #help { right:8.125% }
+    #pause { right:13.4375% }
+    #journal { left:42.5%;width:15.94% }
+    #journal,#shop,#home { top:4.167%; height:7.778% }
+    #shop { left:70.3125%;width:16.25% }
+    #home { left:2.8125%;width:15% }
+    :fullscreen main { margin:auto }
+    #play { left:31.40625%; top:46.66%; width:37.1875%; height:10.83% }
+    #play.lower { top:68.33% }
+    #play.resume { top:55% }
+  </style>
+</head>
+<body>
+  <main aria-label="Skate">
+    <canvas width="640" height="360" aria-label="Skate. Tryk mellemrum for at hoppe. Brug A, S, D og W i luften. Grind automatisk på rails, og skift grind med A, S, D og W. Hold F før landing for en manual. Slip F for at sikre point. Tryk mellemrum i rampens gule felt for ekstra højde. Hold Shift for flere tricks og grinds. Hold J, K, L eller I for grabs og slip før landing. Rotér med venstre og højre pil. Hop og hold E ved en markeret mur for wallride. C åbner din profil i menuen. P sætter spillet på pause."></canvas>
+    <button id="home" aria-label="Hovedmenu" hidden></button>
+    <button id="journal" aria-label="Min profil og udfordringer (C)"></button>
+    <button id="shop" aria-label="Åbn skateshop"></button>
+
+    <button id="sound" aria-label="Slå lyd fra"></button>
+    <button id="help" aria-label="Sådan spiller du"></button>
+    <button id="pause" aria-label="Pause" hidden></button>
+    <button id="play" aria-label="Start spillet"></button>
+  </main>
+  <template id="gameScripts">
+  <script src="lang.js"></script>
+  <script src="modes.js"></script>
+  <script src="engine.js"></script>
+  <script src="pixels.js"></script>
+  <script src="city.js"></script>
+  <script src="scenery.js"></script>
+  <script src="progress.js"></script>
+  <script src="career.js"></script>
+  <script src="gear.js"></script>
+  <script src="collection.js"></script>
+  <script src="skater.js"></script>
+  <script src="audio.js"></script>
+  <script src="shop.js"></script>
+  <script src="journal.js"></script>
+  <script src="settings.js"></script>
+  <script src="menu.js"></script>
+  <script src="game.js"></script>
+  </template>
+  <script src="lobby.js"></script>
+  <script src="platform.js"></script>
+</body>
+</html>

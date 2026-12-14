@@ -1,0 +1,14 @@
+node_modules
+.next
+.vercel
+.env*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+test-results
+playwright-report
+supabase/.temp
+.local
+dist
+/archive/
+/next-env.d.ts

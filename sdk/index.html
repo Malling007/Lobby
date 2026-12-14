@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Arcade</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        touch-action: none;
+        user-select: none;
+      }
+      body {
+        margin: 0;
+        background: #101016;
+        color: white;
+        font: 600 clamp(12px, 2.1vmin, 22px) system-ui;
+        overflow: hidden;
+      }
+      canvas,
+      main {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      main {
+        display: grid;
+        place-content: center;
+        text-align: center;
+        background:
+          linear-gradient(0deg, #060711ee, #0c102130),
+          url(cover.webp) center/cover;
+      }
+      main[hidden] {
+        display: none;
+      }
+      h1 {
+        font-size: clamp(34px, 11vmin, 100px);
+        font-weight: 1000;
+        font-style: italic;
+        letter-spacing: -0.07em;
+        margin: 0;
+        text-transform: uppercase;
+        text-shadow: 0 6px 16px #0005;
+      }
+      p {
+        margin: 1em auto 2em;
+        max-width: 84vw;
+        text-shadow: 0 1px 5px #000;
+      }
+      button {
+        font: inherit;
+        border: 0;
+        border-radius: 50px;
+        padding: 0.9em 2em;
+        justify-self: center;
+        cursor: pointer;
+        background: var(--tone);
+        color: #101012;
+        font-weight: 800;
+      }
+      aside {
+        position: absolute;
+        right: 2%;
+        top: 4%;
+        display: flex;
+        gap: 6px;
+      }
+      aside button {
+        background: #12131bc9;
+        color: white;
+        padding: 0.6em 1em;
+        font-size: 0.9em;
+      }
+      b {
+        position: absolute;
+        top: 5%;
+        left: 3%;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 4px #000;
+        font-size: 1.28em;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas><b></b>
+    <main>
+      <h1></h1>
+      <p></p>
+      <button id="go">Start game</button>
+    </main>
+    <aside><button id="sound">Sound on</button><button id="pause" hidden>Pause</button></aside>
+    <script src="lobby.js"></script>
+    <script src="runtime.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

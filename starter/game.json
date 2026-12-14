@@ -1,0 +1,19 @@
+{
+  "slug": "tap-orbit",
+  "title": "Tap Orbit",
+  "description": "Time your tap as the dot crosses the goal.",
+  "controls": "Press Space or tap when the dot reaches the target.",
+  "categories": ["Arcade"],
+  "devices": ["Keyboard", "Touch", "Mouse"],
+  "version": "1.0.0",
+  "release": "",
+  "notes": "First release.",
+  "score": "high",
+  "rate": 10,
+  "unit": " pts",
+  "ratio": 1.7777777777777777,
+  "featured": 0,
+  "status": "draft",
+  "cover": "",
+  "thumbnail": ""
+}

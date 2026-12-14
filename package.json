@@ -1,0 +1,53 @@
+{
+  "name": "lobby",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint app lib",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "pack:games": "node scripts/games.mjs",
+    "seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.mjs",
+    "grant-admin": "node --env-file-if-exists=.env.local scripts/owner.mjs",
+    "export:games": "npm run pack:games && node --import tsx scripts/pack.mjs",
+    "export:crazygames": "npm run pack:games && node --import tsx scripts/pack.mjs crazygames",
+    "publish:game": "npm run export:games && node --env-file-if-exists=.env.local --import tsx scripts/publish.mjs",
+    "test:browser": "node tests/play.mjs && node tests/visual.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/mime-types": "3.0.1",
+    "@types/yauzl": "3.4.0",
+    "fflate": "0.8.4",
+    "idb-keyval": "6.3.0",
+    "lucide-react": "1.91.0",
+    "mime-types": "3.0.2",
+    "motion": "15.0.2",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6",
+    "tailwindcss": "4.3.5",
+    "tus-js-client": "4.3.1",
+    "yauzl": "3.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "prettier": "3.10.3",
+    "supabase": "3.6.0",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3"
+  }
+}
