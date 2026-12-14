@@ -203,10 +203,16 @@ const Rider = (() => {
         (far?0:push*8-9*smooth((g.t-.28)/.09)*(1-smooth((g.t-.37)/.18))*(push>0?1:0))-fall*2);
       const kneeX=fx+Math.round((far?4:6)*face+(lift+flick+tuckGrip)*side*6*face+contact*8+fall*4+sideView*6+wall*7);
       const kneeY=fy-(far?15:11)+Math.round(fall*8+contact*3-tuckGrip*3-wall*2);
-      const width=pants==="baggy"?4:pants==="cargo"?2:pants==="jog"?-2:0;
+      const bareShin=style==="skeleton"&&pants==="shorts";
+      const width=pants==="baggy"?4:pants==="cargo"?2:pants==="jog"?-2:bareShin?-4:0;
+      if(bareShin){
+        // Draw the shin first so the shorts cover it even when the knee bends.
+        l(kneeX,kneeY,fx,fy-7,edge,7);
+        l(kneeX,kneeY,fx,fy-7,accent,3);
+      }
       for(const [w,col] of [[15+width,edge],[11+width,far?seam:denim]]){
         l(a,hipY,kneeX,kneeY,col,w);
-        l(kneeX,kneeY,fx-1,fy-6,pants==="shorts"&&col!==edge?(far?shadow:skin):col,w-(pants==="shorts"?4:1));
+        if(!bareShin)l(kneeX,kneeY,fx-1,fy-6,pants==="shorts"&&col!==edge?(far?shadow:skin):col,w-(pants==="shorts"?4:1));
       }
       l(a+3,hipY,kneeX+4,kneeY,far?denim:"#ffffff66",2);
       if(pants!=="shorts")l(kneeX-4,kneeY,fx-5,fy-6,seam,3);
@@ -215,7 +221,7 @@ const Rider = (() => {
       if(pants==="baggy"||pants==="jeans"){
         for(let i=0;i<2;i++)l(kneeX-6,kneeY+i*4,kneeX+4,kneeY-3+i*4+Math.round(contact*3),seam,2);
       }
-      if(style==="skeleton"){
+      if(style==="skeleton"&&!look.pants){
         l(a,hipY,kneeX,kneeY-2,accent,3);l(kneeX,kneeY+2,fx,fy-7,accent,3);disk(kneeX,kneeY,2,trim);
       }
       const upper=color("shoes",edge),sole=item("shoes").detail||accent;
