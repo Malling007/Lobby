@@ -75,6 +75,9 @@ const uuid = z.uuid()
 const error = (msg: string, status = 400) => json({ error: msg }, { status })
 export const playerActions = [
   'me',
+  'developerMode',
+  'developerLoad',
+  'developerSave',
   'profile',
   'view',
   'import',
@@ -102,12 +105,86 @@ export async function playerAction(
     return json({ url: bucket.getPublicUrl(name).data.publicUrl })
   }
 
+  // Both server entry points supply the UUID from Supabase Auth.getUser().
+  // Admin privileges do not confer developer access.
+  const developerRequest = ['developerMode', 'developerLoad', 'developerSave'].includes(action)
+  const access =
+    uid &&
+    (developerRequest || ['me', 'start', 'heartbeat', 'score', 'import', 'library'].includes(action))
+      ? check(
+          await client
+            .from('developer_access')
+            .select('enabled,generation')
+            .eq('user_id', uid)
+            .maybeSingle(),
+        )
+      : null
+  if (developerRequest) {
+    if (!uid || !access) return error('Access denied.', 403)
+    if (action === 'developerMode') {
+      const enabled = z.boolean().parse(body.enabled)
+      check(
+        await client
+          .from('developer_access')
+          .update({ enabled })
+          .eq('user_id', uid)
+          .select('enabled')
+          .single(),
+      )
+      return json(true)
+    }
+    if (!access.enabled) return error('Access denied.', 403)
+    const game = slug.parse(body.slug)
+    if (
+      !check(
+        await client.from('games').select('id').eq('id', game).eq('status', 'published').maybeSingle(),
+      )
+    )
+      return error('Game unavailable.', 404)
+    if (action === 'developerLoad') {
+      const save = check(
+        await client
+          .from('developer_saves')
+          .select('revision,data,fresh')
+          .eq('user_id', uid)
+          .eq('game_id', game)
+          .maybeSingle(),
+      )
+      return json({
+        generation: access.generation,
+        revision: save?.revision ?? null,
+        save: save?.data ?? null,
+        fresh: save?.fresh ?? false,
+      })
+    }
+    if (body.save === undefined || JSON.stringify(body.save).length > 65536)
+      return error('Invalid save.')
+    const revision = check(
+      await client.rpc('write_developer_save', {
+        uid,
+        game,
+        generation_id: uuid.parse(body.generation),
+        expected_revision: uuid.nullable().parse(body.revision),
+        payload: body.save,
+        new_player: z.boolean().parse(body.fresh),
+      }),
+    )
+    return revision ? json({ revision }) : error('Test save changed. Restart the game.', 409)
+  }
+  if (
+    access?.enabled &&
+    (['start', 'score', 'heartbeat', 'import'].includes(action) ||
+      (action === 'library' && 'save' in body))
+  )
+    return error('Normal play is disabled.', 403)
+
   if (action === 'me') {
     const profile = uid
       ? check(await client.from('profiles').select('*').eq('id', uid).maybeSingle())
       : null
     return json({
       logged: !!uid,
+      ...(access && profile ? { developer: access.enabled } : {}),
       profile,
       admin,
       library: profile ? await library(client, profile, true) : {},

@@ -14,13 +14,13 @@
     "score": "high",
     "rate": 50000,
     "unit": " pts",
-    "version": "6.4.3",
+    "version": "6.5.0",
     "release": "2026-12-14",
     "cover": "/art/skate.png",
     "thumbnail": "/art/skate-card.png",
     "featured": 1,
     "status": "published",
     "ratio": 1.7777777777777777,
-    "notes": "Fixed the Skeleton skin so long trousers cover the leg bones and shorts only show the exposed shins."
+    "notes": "Updated Lobby save handling. Standalone progress stays on this device."
   }
 ]

@@ -9,7 +9,7 @@ const client = db()
 const prev = check(await client.from('games').select('config').eq('id', slug).maybeSingle())?.config
 if (prev && prev.version === game.version) throw Error('Increment version before replacing files.')
 const path = crypto.randomUUID()
-const zip = readFileSync('dist/standalone/' + game.slug + '-' + game.version + '.zip')
+const zip = readFileSync('dist/lobby/' + game.slug + '-' + game.version + '.zip')
 check(await client.storage.from('staging').upload(path, zip, { contentType: 'application/zip' }))
 const { bundle } = await prepare(path, 'zip')
 for (const kind of ['cover', 'thumbnail', 'portrait', 'video']) {

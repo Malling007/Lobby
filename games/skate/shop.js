@@ -5,7 +5,7 @@ const Shop=(()=>{
   const main=document.querySelector("main");
   let store;
   try {store=SkatePlatform.storage;} catch{}
-  const profile=Collection.profile(store),items=Collection.items;
+  const profile=Collection.profile(store,SkatePlatform.developer),items=Collection.items;
   let hit=[];
   function button(id,x,y,w,h,label,fn,disabled=false){
     const el=document.createElement("button");
@@ -281,7 +281,7 @@ const Shop=(()=>{
     if(sets){setView();return;}
     text(ownedOnly?"MIN SKATER":"SKATE SHOP",19,15,cream,3,"left",1);
     btn("sets",319,10,111,29,"S  Setups");
-    frame(434,10,147,29,"#28203f","#605379");coin(452,25);text(profile.coins+" COINS",567,21,gold,1,"right",1);
+    frame(434,10,147,29,"#28203f","#605379");coin(452,25);text(profile.coinLabel+" COINS",567,21,gold,1,"right",1);
     btn("shopClose",586,10,37,29,"X");
     groups.forEach(([id,name],i)=>btn(id,16+i*122,45,120,28,name,i===group));
     frame(16,79,202,245,"#201933","#685586");
@@ -325,7 +325,7 @@ const Shop=(()=>{
       icon(i,x+(slot==="board"?28:24),y+22);
       const name=Lang.t(o.name).replace(" Legend"," LG").replace("Golden Crown","G. Crown");
       text(name,mid,y+11,sel?gold:cream,1,"center");
-      const status=own?profile.equipped(slot)===i?"Valgt":"Ejet":o.price===null?"Låst":o.level>Career.rank(profile.career.xp).level?"LV "+o.level:o.price;
+      const status=profile.isLocked(slot,i)?"Låst":own?profile.equipped(slot)===i?"Valgt":"Ejet":o.price===null?"Låst":o.level>Career.rank(profile.career.xp).level?"LV "+o.level:o.price;
       if(typeof status==="number")coin(mid-19,y+30);
       text(status,mid+(typeof status==="number"?6:0),y+27,own?mint:border,1,"center");
     });
@@ -343,5 +343,5 @@ const Shop=(()=>{
     r(0,328,640,32,dark);
     text("Q/E  Afdeling    A/D  Kategori    PILE  Prøv    C  Farve    V  Visning    ENTER  Brug    ESC  Luk",320,340,dim,1,"center");
   }
-  return {open,clear,key,draw,coin,profile,button,hot,frame};
+  return {open,clear,key,draw,coin,profile,button,hot,frame,refresh};
 })();

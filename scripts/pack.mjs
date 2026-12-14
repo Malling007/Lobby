@@ -3,7 +3,8 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 import { unpack } from '../lib/archive.ts'
 import { gameSchema } from '../lib/validation.ts'
 const target = process.argv[2] || 'standalone'
-if (!['standalone', 'crazygames'].includes(target)) throw Error('Choose standalone or crazygames.')
+if (!['standalone', 'crazygames', 'lobby'].includes(target))
+  throw Error('Choose lobby, standalone or crazygames.')
 const out = 'dist/' + target
 mkdirSync(out, { recursive: true })
 for (const data of JSON.parse(readFileSync('lib/catalog.json', 'utf8'))) {
@@ -19,6 +20,15 @@ for (const data of JSON.parse(readFileSync('lib/catalog.json', 'utf8'))) {
     }
   }
   collect('')
+  if (target !== 'lobby') {
+    delete files['developer.js']
+    if (files['lobby.js']) {
+      const bridge = files['lobby.js'].toString()
+      if (bridge.includes('registerDeveloperControls') && !bridge.includes('const lobbyBuild = true'))
+        throw Error('Update the Lobby SDK before exporting ' + game.slug)
+      files['lobby.js'] = strToU8(bridge.replace('const lobbyBuild = true', 'const lobbyBuild = false'))
+    }
+  }
   if (target === 'crazygames') {
     const html = files['index.html'].toString()
     if (!html.includes('src="lobby.js"')) throw Error('Add the adapter before exporting ' + game.slug)

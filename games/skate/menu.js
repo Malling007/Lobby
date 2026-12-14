@@ -145,7 +145,7 @@ const Menu=(()=>{
       if(page==="career"){
         button("xpGuide",419,15,133,28,"XP og statistik",()=>change("xp",index));
         Career.brands.forEach((b,i)=>button("brand"+i,23,117+i*45,185,43,b.name,()=>change("career",i)));
-        button("sign",407,248,200,39,careerLabel(),careerAction,Career.rank(profile.career.xp).level<6);
+        button("sign",407,248,200,39,careerLabel(),careerAction,!profile.sponsorsOpen);
       }
       if(page==="calendar"){
         for(let i=0;i<30;i++){
@@ -304,7 +304,7 @@ const Menu=(()=>{
       frame(379,15,109,28,"#292143","#65517f");
       text("REKORD",386,26,gold);text(events.record(),480,26,cream,1,"right",1);
       frame(491,15,64,28,"#292143","#65517f");
-      Shop.coin(505,29);text(profile.coins,548,26,gold,1,"right");
+      Shop.coin(505,29);text(profile.coinLabel,548,26,gold,1,"right");
     }
     function selector(x,y,w,h,label,active){
       frame(x,y,w,h,"#302747",active?gold:"#71608f");
@@ -374,7 +374,7 @@ const Menu=(()=>{
       text("Bedste række  "+result.longest,351,70,mint,1,"right",1);
       for(let i=0;i<30;i++){
         const d=today-i,x=32+(29-i)%6*54,y=89+Math.floor((29-i)/6)*42;
-        const stats=result.days[d],rank=Modes.rank(stats?.best||0);
+        const stats=result.days[d],rank=profile.dailyRank(d);
         const c=rank?Modes.medals[rank-1].color:stats?cream:"#9a8dbb";
         frame(x,y,50,38,i===offset?"#5b4576":"#322948",i===offset?gold:hot("day"+i)?cream:"#463a63");
         text(Modes.date(d).slice(0,5),x+25,y+9,c,1,"center");
@@ -386,7 +386,7 @@ const Menu=(()=>{
       text(offset?Modes.date(day):"I dag",499,69,cream,2,"center");
       text(offset?Skate.places[Modes.daily(day).start]:Modes.date(day),499,91,dim,1,"center");
       const rows=[["Bedste score",current.best],["Forsøg",current.attempts],["I mål",current.completed],
-        ["Medalje",Modes.medals[Modes.rank(current.best)-1]?.name||"-"]];
+        ["Medalje",Modes.medals[profile.dailyRank(day)-1]?.name||"-"]];
       rows.forEach(([label,value],i)=>{
         text(label,393,111+i*16,dim);text(value,606,111+i*16,mint,1,"right",1);
       });
@@ -396,7 +396,7 @@ const Menu=(()=>{
         const y=203+17*i;
         disk(397,y+3,4,m.color);text(m.name,408,y,m.color);
         text(m.score,477,y,cream);text("+"+m.coins,606,y,gold,1,"right");
-        if(current.best>=m.score){l(554,y+3,557,y+7,mint,2);l(557,y+7,563,y,mint,2);}
+        if(profile.dailyRank(day)>i){l(554,y+3,557,y+7,mint,2);l(557,y+7,563,y,mint,2);}
       });
       frame(391,272,216,30,hot("dailyStart")?cream:"#ca97ff",ink);
       text("Spil dagens bane",499,283,ink,1,"center",1);
@@ -415,14 +415,14 @@ const Menu=(()=>{
       const c=profile.career;
       if(c.active!==index){
         if(profile.sign(index)){Sound.effect("purchase");change("career",index);}
-      }else if(c.contracts[index].step>=4)events.start(index,null,"sponsor");
+      }else if(profile.courseOpen(index))events.start(index,null,"sponsor");
       else events.start(Skate.courses[index].area,null,"endless");
     }
     function careerLabel(){
       const c=profile.career;
-      if(Career.rank(c.xp).level<6)return "Åbner ved level 6";
+      if(!profile.sponsorsOpen)return "Åbner ved level 6";
       if(c.active!==index)return "Vælg "+Career.brands[index].name;
-      return c.contracts[index].step>=4?"Spil sponsorbane":"Kør Endless";
+      return profile.courseOpen(index)?"Spil sponsorbane":"Kør Endless";
     }
     function xp(){
       const c=profile.career,s=profile.progress.stats,rank=Career.rank(c.xp);
@@ -484,7 +484,7 @@ const Menu=(()=>{
       const goal=task?Math.floor(row.value)+" / "+task.target:"Alle mål klaret";
       text(goal,228,254,cream,1,"left",1);
       r(228,270,169,9,ink);r(229,271,167*(task?row.value/task.target:1),7,brand.color);
-      const locked=rank.level<6;
+      const locked=!profile.sponsorsOpen;
       frame(407,248,200,39,locked?"#43365a":hot("sign")?cream:brand.color,ink);
       text(careerLabel(),507,264,locked?cream:ink,1,"center",1);
       text(locked?"Få XP fra distance, sikrede kombos, Perfect Pops og mål.":

@@ -267,7 +267,8 @@ export function Account({
   )
 }
 export function SettingsPage() {
-  const { user, logged, account, ready, logout, invite } = useLobby()
+  const { user, logged, account, ready, logout, invite, developer, reload, toast } = useLobby()
+  const [switching, setSwitching] = useState(false)
   const [autoplay, auto] = useState(true)
   useEffect(() => auto(localStorage.getItem('autoplay') !== 'off'), [])
   return (
@@ -287,6 +288,35 @@ export function SettingsPage() {
         <Link className="primary" href="/signup">
           Create account
         </Link>
+      )}
+      {ready && user && developer !== undefined && (
+        <label className="preference">
+          <input
+            type="checkbox"
+            checked={developer}
+            disabled={switching}
+            onChange={async (event) => {
+              setSwitching(true)
+              try {
+                await api('developerMode', { enabled: event.target.checked })
+                await reload()
+                if (typeof BroadcastChannel !== 'undefined') {
+                  const modes = new BroadcastChannel('lobby-mode')
+                  modes.postMessage('refresh')
+                  modes.close()
+                }
+              } catch (err) {
+                toast(message(err))
+              } finally {
+                setSwitching(false)
+              }
+            }}
+          />{' '}
+          Developer Mode
+          <small className="devHint">
+            Use separate test saves in all games. No rankings or play history.
+          </small>
+        </label>
       )}
       <label className="preference">
         <input

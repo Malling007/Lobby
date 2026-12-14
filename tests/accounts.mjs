@@ -49,6 +49,18 @@ try {
     )
     assert.equal(me.profile.avatar, '/avatars/' + i + '.svg')
     assert.equal(me.admin, false)
+    assert.equal(me.developer, undefined)
+    await page.evaluate(() => localStorage.setItem('developer', 'true'))
+    for (const action of ['developerMode', 'developerLoad', 'developerSave']) {
+      const result = await api(page, action, {
+        enabled: true,
+        developer: true,
+        admin: true,
+        slug: 'skate',
+        user_id: me.profile.id,
+      })
+      assert.equal(result.status, 403)
+    }
     assert.deepEqual(me.library, {})
     assert.equal((await api(page, 'admin')).status, 403)
     assert.equal((await api(page, 'library', { slug: 'skate', favorite: true })).status, 200)
@@ -57,10 +69,13 @@ try {
     await button(page, 'Copy sign-up link').click()
     await page.getByText('Sign-up link copied').waitFor()
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), base + '/signup')
-    if (i === 2) await page.goto(base + '/settings')
-    else await button(page, 'Profile menu').click()
+    if (i === 2) {
+      await page.goto(base + '/settings', { waitUntil: 'networkidle' })
+      assert.equal(await page.getByText('Developer Mode').count(), 0)
+    } else await button(page, 'Profile menu').click()
     await button(page, 'Sign out').click()
-    await button(page, 'Sign in').waitFor()
+    await page.waitForURL(base + '/')
+    await button(page.locator('header'), 'Sign in').waitFor()
     await page.reload()
     assert.equal((await api(page, 'me')).data.logged, false)
     assert.equal(

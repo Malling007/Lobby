@@ -63,6 +63,7 @@ const Progress=(()=>{
     p.stats.boards=data.board.owned.filter(i=>i<15).length;
     p.stats.areas=p.areas.length;
     for(const m of medals){
+      if(data.test?.blocked.includes(m.name))continue;
       if(p.stats[m.metric]+1e-8<m.target||p.unlocked.includes(m.name))continue;
       p.unlocked.push(m.name);
       if(m.slot&&!data[m.slot].owned.includes(m.index))data[m.slot].owned.push(m.index);

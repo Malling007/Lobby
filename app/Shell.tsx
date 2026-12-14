@@ -51,6 +51,7 @@ type Context = {
   user: Profile | null
   logged: boolean
   admin: boolean
+  developer: boolean | undefined
   ready: boolean
   patch: (g: Game, p: RecordData) => void
   toast: (v: string) => void
@@ -71,6 +72,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
   const router = useRouter()
   const [lib, setLib] = useState<Library>({}),
     [user, setUser] = useState<Profile | null>(null),
+    [developer, setDeveloper] = useState<boolean>(),
     [admin, setAdmin] = useState(false),
     [logged, setLogged] = useState(false),
     [ready, setReady] = useState(false)
@@ -86,6 +88,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
       const guest = (await get<Library>(guestKey).catch(() => null)) || {}
       const me = cloud ? await api('me') : null
       if (request !== reloadId.current) return
+      setDeveloper(me?.profile && typeof me.developer === 'boolean' ? me.developer : undefined)
       setAdmin(!!me?.admin)
       setLogged(!!me?.logged)
       setUser(me?.profile || null)
@@ -93,6 +96,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
       if (me?.logged && !me.profile) open('account')
       offer(null)
       if (
+        !me?.developer &&
         me?.profile &&
         Object.keys(guest).length &&
         !localStorage.getItem('skip-import-' + me.profile.id)
@@ -119,9 +123,19 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
     }
     window.addEventListener('keydown', keys)
     const subscription = auth()?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setDeveloper(undefined)
+        setUser(null)
+        setAdmin(false)
+        setLib({})
+        setReady(false)
+      }
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(reload, 0)
     })
+    const modes = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lobby-mode') : null
+    if (modes) modes.onmessage = reload
     return () => {
+      modes?.close()
       window.removeEventListener('keydown', keys)
       subscription?.data.subscription.unsubscribe()
     }
@@ -175,6 +189,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
       const { error } = await auth()!.auth.signOut({ scope: 'local' })
       if (error) throw error
       reloadId.current++
+      setDeveloper(undefined)
       setAdmin(false)
       setUser(null)
       setLib({})
@@ -205,6 +220,7 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
           user,
           logged,
           admin,
+          developer,
           patch,
           toast,
           reload,
@@ -327,7 +343,10 @@ export default function Shell({ page, id, games }: { page: string; id: string; g
           {page === 'browse' && <Browse />}
           {page === 'library' && <LibraryPage />}
           {page === 'play' && (
-            <Player key={id + ':' + (user?.id || 'guest')} game={playable.find((g) => g.slug === id)!} />
+            <Player
+              key={id + ':' + (user?.id || 'guest') + ':' + developer}
+              game={playable.find((g) => g.slug === id)!}
+            />
           )}
           {page === 'settings' && <SettingsPage />}
           {page === 'signup' && (

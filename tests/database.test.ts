@@ -25,6 +25,7 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
     )
     await pg.exec(readFileSync('supabase/migrations/20261214063536_lobby.sql', 'utf8'))
     await pg.exec(readFileSync('supabase/migrations/20261214173131_account_limits.sql', 'utf8'))
+    await pg.exec(readFileSync('supabase/migrations/20261214182106_developer_mode.sql', 'utf8'))
     const attempt = () => pg.query<{ ok: boolean }>("select allow_account_attempt('test',true) as ok")
     await pg.exec('set role service_role')
     for (let i = 0; i < 9; i++) assert.equal((await attempt()).rows[0].ok, i < 8)
@@ -50,7 +51,7 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
     const launch = async () =>
       (
         await pg.query<{ id: string }>(
-          "insert into play_sessions(user_id,visitor,game_id,device,started,last_seen) values ($1,$1,$2,'desktop',now()-interval '10 seconds',now()-interval '10 seconds') returning id",
+          "insert into play_sessions(user_id,visitor,game_id,device,started,last_seen) values ($1,$1,$2,'desktop',now(),now()-interval '10 seconds') returning id",
           [uid, seed[0].slug],
         )
       ).rows[0].id
@@ -69,6 +70,64 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
     assert.equal(await score(await launch(), 120), 456)
     for (const table of ['favorites', 'game_saves', 'ranking'])
       assert.equal((await pg.query('select * from ' + table)).rows.length, 1)
+    const pending = await launch()
+    await pg.query('insert into developer_access(user_id) values ($1)', [uid])
+    await pg.exec('set role service_role')
+    await assert.rejects(pg.query('insert into developer_access(user_id) values ($1)', [uid2]))
+    const toggle = async (enabled: boolean) =>
+      (
+        await pg.query<{ generation: string }>(
+          'update developer_access set enabled=$1 returning generation',
+          [enabled],
+        )
+      ).rows[0].generation
+    const generation = await toggle(true)
+    const write = async (
+      owner: string,
+      revision: string | null,
+      save: string | null,
+      token = generation,
+    ) =>
+      (
+        await pg.query<{ id: string | null }>('select write_developer_save($1,$2,$3,$4,$5,false) id', [
+          owner,
+          seed[0].slug,
+          token,
+          revision,
+          save,
+        ])
+      ).rows[0].id
+    const snapshot = async () => (await pg.query('select * from overview')).rows
+    const stats = await snapshot()
+    await assert.rejects(launch())
+    await assert.rejects(score(pending, 987))
+    await assert.rejects(pg.query('select tick($1,$2,true,false)', [pending, uid]))
+    await assert.rejects(pg.query("update game_saves set data='1' where user_id=$1", [uid]))
+    assert.equal(await write(uid2, null, '1'), null)
+    const revision = await write(uid, null, '{"coins":50}')
+    assert.ok(revision)
+    assert.equal(await write(uid, null, '1'), null)
+    const reset = await write(uid, revision, null)
+    assert.ok(reset)
+    assert.equal(await write(uid, revision, '2'), null)
+    assert.deepEqual(await snapshot(), stats)
+    assert.deepEqual((await pg.query('select data from game_saves')).rows, [{ data: {} }])
+    assert.deepEqual((await pg.query('select data from developer_saves')).rows, [{ data: null }])
+    await toggle(false)
+    await assert.rejects(score(pending, 987))
+    assert.equal(await write(uid, reset, '3'), null)
+    const freshToken = await toggle(true)
+    assert.equal(await write(uid, reset, '4'), null)
+    assert.ok(await write(uid, reset, '5', freshToken))
+    await toggle(false)
+    for (const role of ['anon', 'authenticated']) {
+      await pg.exec('set role ' + role)
+      await assert.rejects(pg.query('select * from developer_access'))
+      await assert.rejects(pg.query('update developer_access set enabled=true'))
+      await assert.rejects(pg.query('select * from developer_saves'))
+      await assert.rejects(write(uid, null, '1'))
+    }
+    await pg.exec('reset role')
     await store({ ...seed[0], score: 'low' })
     await pg.exec('delete from high_scores')
     assert.equal(await score(await launch(), 10000), 10000)

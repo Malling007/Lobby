@@ -1,7 +1,8 @@
 // Keep standalone saves local. Embedded games use the host save for the current player.
 const SkatePlatform = (() => {
   const sdk = window.Lobby
-  let values = {},
+  let developer = null,
+    values = {},
     remote = false,
     dirty = false,
     timer,
@@ -11,7 +12,8 @@ const SkatePlatform = (() => {
     clearTimeout(timer)
     if (!dirty) return
     dirty = false
-    sdk?.saveProgress({ version: 1, values: { ...values } })
+    const payload = { version: 1, values: { ...values } }
+    return developer ? sdk.saveDeveloperProgress(payload) : sdk?.saveProgress(payload)
   }
   const storage = {
     getItem(key) {
@@ -43,7 +45,7 @@ const SkatePlatform = (() => {
       running = true
       paused = false
     } else if (running && (state === 'over' || state === 'start')) {
-      if (state === 'over' && game.finished && game.mode === 'endless' && !game.practice)
+      if (!developer && state === 'over' && game.finished && game.mode === 'endless' && !game.practice)
         sdk?.submitScore(game.score)
       sdk?.endGame()
       running = paused = false
@@ -58,12 +60,19 @@ const SkatePlatform = (() => {
     try {
       const mode = await sdk?.init()
       if (mode === 'lobby' || mode === 'crazygames') {
-        const save = await sdk.loadProgress()
-        if (save?.version === 1 && save.values && typeof save.values === 'object') values = save.values
         remote = true
+        if (mode === 'lobby') developer = await sdk.getDeveloperSettings?.()
+        const save = developer ? await sdk.loadDeveloperProgress() : await sdk.loadProgress()
+        if (save?.version === 1 && save.values && typeof save.values === 'object') values = save.values
       }
     } catch {
       /* The original game also works offline. */
+    }
+    if (developer) {
+      const tools = document.createElement('script')
+      tools.async = false
+      tools.src = 'developer.js'
+      document.body.appendChild(tools)
     }
     for (const script of document.querySelector('#gameScripts').content.querySelectorAll('script')) {
       const element = document.createElement('script')
@@ -73,6 +82,14 @@ const SkatePlatform = (() => {
     }
     window.addEventListener('pagehide', flush)
   }
-  return { storage, change, boot }
+  return {
+    storage,
+    change,
+    boot,
+    flush,
+    get developer() {
+      return developer
+    },
+  }
 })()
 SkatePlatform.boot()

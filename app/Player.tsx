@@ -14,9 +14,12 @@ import {
 } from 'lucide-react'
 import { cloud, type Game, type Rank, type RecordData, origin, points, date, better } from '../lib/model'
 import { api, message } from '../lib/client'
+import DeveloperPanel from './DeveloperPanel'
+import { openTestSave } from '../lib/test-save'
 import { Favorite, Row, useLobby } from './Shell'
 export default function Player({ game: g }: { game: Game }) {
-  const { lib, user, patch, toast, games, ready } = useLobby()
+  const { lib, user, patch, toast, games, ready, developer } = useLobby()
+  const test = useRef<Awaited<ReturnType<typeof openTestSave>> | null>(null)
   const [src, load] = useState(''),
     [status, statusSet] = useState('idle'),
     [theater, wide] = useState(false),
@@ -37,7 +40,12 @@ export default function Player({ game: g }: { game: Game }) {
   const launch = useCallback(async () => {
     if (!ready) return
     statusSet('loading')
+    load('')
     try {
+      if (developer) {
+        await test.current?.settle()
+        test.current = await openTestSave(g.slug)
+      }
       const path = g.bundle ? (await api('launch', { slug: g.slug })).path : '/' + g.slug + '/index.html'
       if (new URL(origin).origin === location.origin) throw Error('Use a separate game origin.')
       load(
@@ -47,7 +55,7 @@ export default function Player({ game: g }: { game: Game }) {
       statusSet('error')
       toast(message(err))
     }
-  }, [ready, g, toast])
+  }, [ready, g, toast, developer])
   useEffect(() => {
     leaderboard()
     if (new URLSearchParams(location.search).has('start')) launch()
@@ -71,6 +79,8 @@ export default function Player({ game: g }: { game: Game }) {
   }, [])
   useEffect(() => {
     if (!src) return
+    const sandbox = test.current
+    if (developer && !sandbox) return
     const token = new URLSearchParams(src.split('#')[1]).get('token')
     let playing = false,
       active = false,
@@ -103,7 +113,7 @@ export default function Player({ game: g }: { game: Game }) {
       if (end) playing = active = false
     }
     function start() {
-      if (playing) return
+      if (sandbox || playing) return
       last = lastBeat = Date.now()
       playing = active = true
       change({ plays: (current.current.record.plays || 0) + 1, last })
@@ -169,7 +179,7 @@ export default function Player({ game: g }: { game: Game }) {
       if (m.method === 'init') {
         managed = true
         onLoad()
-        reply(true)
+        reply(sandbox ? { developer: true, fresh: sandbox.snapshot.fresh } : true)
         return
       }
       if (!managed) return
@@ -178,12 +188,14 @@ export default function Player({ game: g }: { game: Game }) {
         case 'getUser':
           return reply(user ? { username: user.username, avatar: user.avatar } : null)
         case 'loadProgress':
-          return reply(record.save ?? null)
+          return reply(sandbox ? sandbox.snapshot.save : (record.save ?? null))
         case 'saveProgress':
           try {
             if (JSON.stringify(m.data).length > 65536) return reply(false)
-            change({ save: m.data })
-          } catch {
+            if (sandbox) await sandbox.write(m.data)
+            else change({ save: m.data })
+          } catch (err) {
+            if (sandbox) toast(message(err))
             return reply(false)
           }
           break
@@ -238,7 +250,7 @@ export default function Player({ game: g }: { game: Game }) {
       window.removeEventListener('pagehide', end)
       document.removeEventListener('visibilitychange', visibility)
     }
-  }, [src, g, toast, leaderboard])
+  }, [src, g, toast, leaderboard, developer])
   async function toggle() {
     if (document.fullscreenElement) {
       await document.exitFullscreen()
@@ -307,6 +319,18 @@ export default function Player({ game: g }: { game: Game }) {
         </div>
         <div className="toolbar">
           <h2>{g.title}</h2>
+          {developer && src && status === 'ready' && (
+            <DeveloperPanel
+              key={src}
+              src={src}
+              frame={frame}
+              reset={async (fresh) => {
+                if (!test.current) throw Error('Restart this game.')
+                await test.current.reset(fresh)
+                await launch()
+              }}
+            />
+          )}
           <Favorite game={g} />
           <button title="Restart" onClick={launch}>
             <RotateCcw />

@@ -291,6 +291,10 @@
     if(state==="help"&&beforeHelp==="run")beforeHelp="pause";
     Sound.update(false,game);
   }
+  if(profile.tools)profile.tools.register(profile,()=>{
+    if(state==="shop")Shop.refresh();
+    if(state==="start"){Shop.clear();menu.controls();}
+  });
   window.addEventListener("blur",blur);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)blur();});
   window.addEventListener("pagehide",save);
@@ -379,7 +383,7 @@
     disk(287,31,7,dark);disk(287,31,5,"#fc9441");spark(287,31,3,cream);
     text("C  Profil",302,26,dark,1,"left",1);
     plate(378,15,70,28,"#292143");
-    Shop.coin(392,29);text(profile.coins,441,26,yellow,1,"right",1);
+    Shop.coin(392,29);text(profile.coinLabel,441,26,yellow,1,"right",1);
     plate(450,15,104,28,$("shop").matches(":hover")?cream:mint,"#47bdaf");
     // Small storefront with a striped awning.
     r(460,25,15,11,dark);r(462,29,5,5,mint);r(470,29,3,7,mint);
@@ -533,7 +537,7 @@
       text(rank.next?rank.current+" / "+rank.next+" XP":"MAX LEVEL",562,167,cream,1,"center");
       const brand=Career.brands[c.active],row=c.contracts[c.active],goal=brand?.goals[row.step];
       text(brand?brand.name+"  "+row.step+"/5":"Sponsorer",562,190,brand?.color||yellow,1,"center",1);
-      text(!brand?(rank.level<6?"Fra level 6":"Vælg i Karriere"):goal?Math.floor(row.value)+" / "+goal.target:"Klaret",562,207,cream,1,"center");
+      text(!brand?(!profile.sponsorsOpen?"Fra level 6":"Vælg i Karriere"):goal?Math.floor(row.value)+" / "+goal.target:"Klaret",562,207,cream,1,"center");
       button("Prøv igen",246);
     }
   }

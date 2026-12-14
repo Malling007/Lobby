@@ -41,3 +41,32 @@ The server checks session ownership, active time, expiry, submission count and t
 
 Standalone mode uses localStorage by path. With no SDK file the game remains playable and should keep its own fallback if persistence matters. The starter shows a minimal integration. sdk/runtime.js handles sound, input, Canvas sizing, restart and pause for the archived launch games. SKATE uses its own engine. Its platform.js adapter keeps local saves for standalone play and routes embedded saves to the SDK. Only completed Endless runs submit a score.
 
+## Developer Mode
+
+Lobby verifies the signed-in Supabase user on the server. An administrator has no automatic access. The parent opens the test save before creating a developer frame. It keeps the user ID, save revision and mode generation outside the game. Changing modes replaces the frame. The SDK treats only the production Lobby origin and local loopback development as trusted developer hosts.
+
+- hasDeveloperAccess() resolves to true only inside an active developer launch.
+- getDeveloperSettings() resolves to { enabled: true, fresh: boolean } or null. Use fresh to select normal starting defaults when an empty test save loads. Otherwise start with everything available. Persist subsequent edits in the game save.
+- loadProgress() and saveProgress(value) automatically use the current launch’s save. loadDeveloperProgress() and saveDeveloperProgress(value) require a developer launch and return null and false respectively elsewhere. Test writes acknowledge server storage. A failed write must never fall back to another save.
+- registerDeveloperControls(handler) installs one game handler. It returns false outside developer play. The parent calls the handler with no command to read the current controls. After each edit, apply the command, save and return the updated list. Throw on failure.
+
+    const settings = await window.Lobby?.getDeveloperSettings?.()
+    if (settings?.enabled) {
+      const sdk = window.Lobby
+      const state = (await sdk.loadDeveloperProgress()) ?? {
+        version: 1, unlimited: !settings.fresh
+      }
+      await sdk.registerDeveloperControls(async command => {
+        if (command?.id === 'unlimited' && typeof command.value === 'boolean') {
+          state.unlimited = command.value
+          if (!(await sdk.saveDeveloperProgress(state))) throw Error('Save failed')
+        }
+        return [{ id: 'unlimited', label: 'Unlimited coins', value: state.unlimited }]
+      })
+    }
+
+Each control has a stable string id and a label. A boolean value gives a checkbox. An integer value gives a number field with optional min and max. Omit value for a button. For a list, pass options with string id and label fields, plus actions such as ['Unlock', 'Lock']. The command contains the control id, selected option ID in value and the chosen action. Validate these in your handler. Return up to 64 controls and 1,500 options per list. Keep labels and IDs within 100 characters.
+
+Lobby renders the panel in the player toolbar. Pause on blur and let the player resume safely. Reset test progress clears this game’s test save and restarts with developer defaults. Simulate new player replaces it with an empty test save and fresh set to true. Both require confirmation. An old tab cannot overwrite the reset.
+
+Developer sessions have no public session ID, history or scores. Keep local achievements, records, inventory, settings and other progress inside the SDK save. Skip external analytics and third-party score services. A browser game cannot authorize privileged server actions. Never send tokens or private account data into the frame.

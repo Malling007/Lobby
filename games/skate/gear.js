@@ -70,11 +70,17 @@ const Gear=(()=>{
     if(slot==="skin")for(const part of personal){next[part]=0;delete next.colors[part];}
     return next;
   }
+  function forced(data,slot,id){
+    if(!data.test||!id)return;
+    return data.test.items[inventory(slot)+":"+id]??(data.test.all?true:undefined);
+  }
   function wardrobe(data,saved,items,level,save){
     const keys=Object.keys(items);
     const valid=(slot,id)=>Number.isInteger(id)&&!!items[slot]?.[id];
     function owned(slot,id,skin){
       if(!valid(slot,id))return false;
+      const override=forced(data,slot,id);
+      if(override!==undefined)return override;
       const item=items[slot][id];
       return item.source!=null?(item.source===skin||data.skin.owned.includes(item.source)):
         item.price===0||data[inventory(slot)].owned.includes(id);
@@ -101,8 +107,8 @@ const Gear=(()=>{
         if(!valid(k,id))return {cost:0,locked:k,count:0};
         if(owned(k,id,look.skin))continue;
         const item=items[k][id],tag=inventory(k)+id;
-        if(item.price===null||item.level>level()){locked??=k;continue;}
-        if(!cart.has(tag)){cart.add(tag);cost+=item.price;}
+        if(forced(data,k,id)===false||item.price===null||item.level>level()){locked??=k;continue;}
+        if(!cart.has(tag)){cart.add(tag);if(!data.test?.unlimited)cost+=item.price;}
       }
       return {cost,locked,count:cart.size};
     }
@@ -164,6 +170,6 @@ const Gear=(()=>{
       decals:stickers.map((k,i)=>({id:look[k],x:12*(i-1),y:0,color:color(k)})).filter(s=>s.id)};
     return {outfit,deck,look,item,color};
   }
-  return {extend,personal,apparel,effects,paint,stickers,change,resolve,pixel,motifs,wardrobe,palette,rarity,tier,grades,dark};
+  return {forced,extend,personal,apparel,effects,paint,stickers,change,resolve,pixel,motifs,wardrobe,palette,rarity,tier,grades,dark};
 })();
 if(typeof module!=="undefined")module.exports=Gear;

@@ -3,7 +3,9 @@
   const config = new URLSearchParams(location.hash.slice(1)),
     host = config.get('host'),
     token = config.get('token')
+  const lobbyBuild = true
   const embedded =
+    lobbyBuild &&
     window.parent !== window &&
     host &&
     token &&
@@ -12,11 +14,22 @@
   const storage = 'lobby:' + location.pathname
   const pending = new Map()
   let ready = false,
+    developer = null,
+    controls,
     initPromise,
     serial = 0
   addEventListener('message', (e) => {
     const m = e.data
     if (e.source !== parent || e.origin !== host || !m || m.token !== token || m.v !== 1) return
+    if (developer && m.method === 'developerControls' && e.ports[0]) {
+      const port = e.ports[0]
+      Promise.resolve()
+        .then(() => controls?.(m.data) ?? [])
+        .then((items) => port.postMessage(items))
+        .catch(() => port.postMessage(null))
+        .finally(() => port.close())
+      return
+    }
     const cb = pending.get(m.id)
     if (cb) {
       pending.delete(m.id)
@@ -51,7 +64,14 @@
   const init = () =>
     (initPromise ??= (async () => {
       if (embedded) {
-        ready = !!(await send('init'))
+        const result = await send('init')
+        ready = !!result
+        const localHost = ['127.0.0.1', 'localhost']
+        const trusted =
+          host === 'https://lobby-malling007.vercel.app' ||
+          (localHost.includes(location.hostname) && localHost.includes(new URL(host).hostname))
+        if (trusted && !crazy() && result?.developer === true)
+          developer = Object.freeze({ enabled: true, fresh: result.fresh === true })
         if (ready) return 'lobby'
       }
       if (crazy()) {
@@ -79,7 +99,28 @@
     }
     return local(method, data)
   }
-  window.Lobby = { init }
+  window.Lobby = {
+    init,
+    async hasDeveloperAccess() {
+      await init()
+      return !!developer
+    },
+    async getDeveloperSettings() {
+      await init()
+      return developer
+    },
+    async registerDeveloperControls(handler) {
+      if (!(await this.hasDeveloperAccess()) || typeof handler !== 'function') return false
+      controls = handler
+      return true
+    },
+    async loadDeveloperProgress() {
+      return (await this.hasDeveloperAccess()) ? send('loadProgress') : null
+    },
+    async saveDeveloperProgress(value) {
+      return (await this.hasDeveloperAccess()) ? send('saveProgress', value) : false
+    },
+  }
   for (const method of [
     'startGame',
     'endGame',

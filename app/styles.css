@@ -89,7 +89,7 @@ nav a,
 .heading,
 h2,
 .toolbar,
-.toolbar button,
+.toolbar > button,
 .result,
 .rank,
 .profile,
@@ -147,20 +147,20 @@ nav a[aria-current]:after {
 .signin,
 .primary,
 .secondary,
-.toolbar button,
+.toolbar > button,
 .playIcon {
   justify-content: center;
   flex-shrink: 0;
 }
 .icon,
 .avatar,
-.toolbar button {
+.toolbar > button {
   height: 40px;
   width: 40px;
   border-radius: 50%;
 }
 .icon:hover,
-.toolbar button:hover,
+.toolbar > button:hover,
 .secondary:hover {
   background: #ffffff20;
 }
@@ -725,7 +725,7 @@ form p,
   background: var(--panel);
   padding: 12px 18px;
 }
-.toolbar h2 {
+.toolbar > h2 {
   margin-right: auto;
   font-size: 22px;
 }
@@ -902,10 +902,10 @@ summary {
     padding: 8px;
     gap: 0;
   }
-  .toolbar h2 {
+  .toolbar > h2 {
     font-size: 17px;
   }
-  .toolbar button {
+  .toolbar > button {
     width: 34px;
     height: 34px;
   }
@@ -1046,7 +1046,7 @@ summary {
   .filters button {
     padding: 8px 14px;
   }
-  .toolbar h2 {
+  .toolbar > h2 {
     font-size: 15px;
   }
   .full .toolbar {
@@ -1064,7 +1064,7 @@ summary {
   .player.cinema .stage:not(.full) {
     margin: 0 -16px;
   }
-  .toolbar h2 {
+  .toolbar > h2 {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -1081,7 +1081,7 @@ summary {
   .hero .primary {
     padding: 0 14px;
   }
-  .toolbar button {
+  .toolbar > button {
     width: 31px;
   }
 }
@@ -1273,6 +1273,98 @@ form button[type='button']:not([aria-pressed]):hover,
 }
 @media (max-width: 345px) {
   .bar:has(.join) .logo img {
+    display: none;
+  }
+}
+
+.devHint,
+.devPanel p {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 5px;
+}
+.toolbar .devIndicator {
+  color: var(--lime);
+  width: auto;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 13px;
+}
+.devPanel .primary {
+  width: 100%;
+  height: 44px;
+}
+.devPanel h2 {
+  margin-bottom: 4px;
+}
+.devPanel fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  margin-top: 18px;
+}
+.devPanel form {
+  margin: 0;
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.devPanel details {
+  margin: 0;
+  padding: 6px 0 0;
+}
+.devPanel details summary {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 0;
+}
+.devPanel details[open] summary {
+  color: var(--lime);
+}
+.devPanel form label {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+}
+.devPanel form input:not([type='checkbox']) {
+  margin: 0;
+}
+.devPanel label {
+  font-size: 14px;
+}
+.devPanel input:not([type='checkbox']),
+.devPanel select {
+  height: 40px;
+  padding: 7px 10px;
+}
+.devPanel .secondary {
+  height: 40px;
+  font-size: 14px;
+}
+.devActions,
+.devReset {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.devActions button {
+  flex: 1;
+}
+.devReset {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.devReset button:hover {
+  color: var(--lime);
+}
+@media (max-width: 600px) {
+  .devIndicator span {
     display: none;
   }
 }

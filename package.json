@@ -13,7 +13,7 @@
     "grant-admin": "node --env-file-if-exists=.env.local scripts/owner.mjs",
     "export:games": "npm run pack:games && node --import tsx scripts/pack.mjs",
     "export:crazygames": "npm run pack:games && node --import tsx scripts/pack.mjs crazygames",
-    "publish:game": "npm run export:games && node --env-file-if-exists=.env.local --import tsx scripts/publish.mjs",
+    "publish:game": "npm run pack:games && node --import tsx scripts/pack.mjs lobby && node --env-file-if-exists=.env.local --import tsx scripts/publish.mjs",
     "test:browser": "node tests/play.mjs && node tests/visual.mjs"
   },
   "dependencies": {

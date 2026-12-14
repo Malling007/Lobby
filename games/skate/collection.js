@@ -80,7 +80,7 @@ const Collection=(()=>{
     return mark?b.accent:b.base;
   }
   const key="skate.collection.1";
-  function profile(storage) {
+  function profile(storage,developer) {
     let saved={};
     try{saved=JSON.parse(storage.getItem(key))||{};}catch{}
     const data={coins:Number.isSafeInteger(saved.coins)&&saved.coins>=0?saved.coins:0};
@@ -92,6 +92,7 @@ const Collection=(()=>{
     data.progress=progress.create(saved.progress);
     data.career=career.restore(saved.career);
     data.results=modes.restore(saved.results);
+    const tools=developer?SkateDeveloper.create(data,saved,items,developer.fresh):null;
     const notices=[];
     const notify=(label,medal)=>notices.push({label,medal});
     const alert=(title,item)=>notices.push({title,label:typeof item==="string"?item:items[item.slot][item.index].name+" +100 XP"});
@@ -110,9 +111,14 @@ const Collection=(()=>{
     progress.check(data,notify);
     if(notices.length)save();
     return {
-      progress:data.progress,notices,save,results:data.results,career:data.career,
+      progress:data.progress,notices,save,results:data.results,career:data.career,tools,
+      get sponsorsOpen(){return data.test?.all||career.rank(data.career.xp).level>=6;},
+      courseOpen(i){return data.test?.all||data.career.contracts[i].step>=4;},
+      isLocked: (slot,i)=>gear.forced(data,slot,i)===false,
+      get coinLabel(){return data.test?.unlimited?"MAX":data.coins;},
+      dailyRank(day){return data.test?.all&&day===modes.today()?modes.medals.length:modes.rank(data.results.days[day]?.best||0);},
       sign(i){
-        if(!Number.isInteger(i)||!career.brands[i]||career.rank(data.career.xp).level<6)return false;
+        if(!Number.isInteger(i)||!career.brands[i]||!this.sponsorsOpen)return false;
         data.career.active=i;save();return true;
       },
       begin(g){

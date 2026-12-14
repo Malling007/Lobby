@@ -38,3 +38,11 @@ ZIP limits are 50 MB compressed, 150 MB expanded, 50 MB per file and 1,500 entri
 
 For a new release, play through a round in both layouts, test sound, retry, pause, touch, fullscreen and keyboard focus. Confirm that existing saves and personal records survive the update.
 
+
+## Developer testing
+
+1. Keep the starter’s optional SDK calls. Read getDeveloperSettings() before restoring progress. Use a single versioned save for the current launch. Keep normal defaults when the SDK is absent.
+2. Follow the Slow motion control in starter/game.js and the control schema in LOBBY_SDK.md. Register game-specific controls only during developer play. Make all content available for a new developer save unless fresh is true. Keep edits in the test save. Never change shared item definitions.
+3. Check shop prices, requirements, challenge rewards, unlock restoration and input shortcuts. Test resetting midway through play. Confirm the normal save, records and play history stay unchanged after switching back.
+4. Run npm run pack:games. For a Lobby ZIP run node --import tsx scripts/pack.mjs lobby and use dist/lobby. The publishing command builds this version automatically. Reserve developer.js at the game root for optional developer code. Load it only on an authorized launch.
+5. Run npm run export:games and npm run export:crazygames for external builds. Both disable Lobby negotiation and exclude developer.js. Test each ZIP, then test with lobby.js unavailable. Never use an external ZIP as the Lobby upload.
