@@ -22,7 +22,7 @@ Provide an 800 × 450 landscape thumbnail and a 2000 × 800 cover. Compose the m
 
 ## Publishing
 
-In guest mode run npm run pack:games and restart npm run dev. For production deploy both projects after changing the static catalog. Static game files are public on the games host even when omitted from the catalog. Keep unreleased code outside that deployment.
+In guest mode run npm run pack:games and restart npm run dev. Commit the game folder, artwork and regenerated lib/catalog.json together. Push to main to publish through the two linked Vercel projects. Static game files are public on the games host even when omitted from the catalog. Keep unreleased code outside that deployment.
 
 With Supabase connected, adding an uploaded game requires no website build.
 

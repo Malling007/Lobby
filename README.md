@@ -28,16 +28,19 @@ The connected Supabase organization had no free project slot at launch. No exist
 
 ## Deployment
 
-The root app and games directory are separate Vercel projects. Use the Vercel CLI with your own account. The linked deployments use the Hobby plan. Keep an eye on build, transfer and storage usage.
+Both Vercel projects follow the main branch of the private [Malling007/Lobby repository](https://github.com/Malling007/Lobby). Push to main to publish. Check both deployments when changing a game and its catalog entry.
+
+- [lobby-malling007](https://vercel.com/malling007/lobby-malling007) builds the Next.js app from the repository root.
+- [lobby-games-malling007](https://vercel.com/malling007/lobby-games-malling007) serves the games directory on a separate origin. Keep private files and unreleased games outside that directory.
 
 The root project takes the values from .env.example except LOBBY_OWNER_EMAIL and SUPABASE_URL. NEXT_PUBLIC_GAME_ORIGIN must be the game host origin with no trailing slash. The default production origin is https://lobby-games-malling007.vercel.app. Set it explicitly if you fork. The games project needs SUPABASE_URL, SUPABASE_SECRET_KEY and the same BUNDLE_SIGNING_SECRET for uploaded games. Never place secrets in the game folders. SKATE works without those variables.
 
-    npm run pack:games
-    npm run build
-    vercel deploy --cwd games --prod
-    vercel deploy --prod
+After editing game files or metadata, regenerate the catalog and run the checks below. Commit the updated files, including lib/catalog.json, then push the commit.
 
-Use vercel link for each project if you are deploying from another machine. Select Next.js for the root and Other for games. After changing public variables redeploy the app. A local production build uses the public game host unless you override NEXT_PUBLIC_GAME_ORIGIN before building.
+    npm run pack:games
+    git status --short
+
+After changing public variables redeploy the app. A local production build uses the public game host unless you override NEXT_PUBLIC_GAME_ORIGIN before building.
 
 ## Checks
 
