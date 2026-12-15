@@ -17,7 +17,10 @@ try {
   })
   await page.goto(base, { waitUntil: 'networkidle' })
   assert.equal(page.frames().length, 1)
-  assert.equal(await page.locator('article').count(), 1)
+  assert.equal(await page.locator('article a[href="/play/skate"]').count(), 1)
+  if (base.startsWith('http:')) {
+    assert.equal(await page.locator('article a[href="/play/impact"]').count(), 1)
+  }
   await page.locator('.hero .heart').click()
   const header = await page.locator('header').elementHandle()
   await page.locator('header nav').getByText('Browse').click()

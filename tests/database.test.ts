@@ -34,6 +34,7 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
     await pg.exec('reset role')
     const store = (g: object) => pg.query('select store_game($1::jsonb)', [JSON.stringify(g)])
     for (const game of seed) await store(game)
+    const scoringGame = seed.find((game) => game.score === 'high')!
     const uid = crypto.randomUUID(),
       uid2 = crypto.randomUUID()
     await pg.exec(
@@ -52,7 +53,7 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
       (
         await pg.query<{ id: string }>(
           "insert into play_sessions(user_id,visitor,game_id,device,started,last_seen) values ($1,$1,$2,'desktop',now(),now()-interval '10 seconds') returning id",
-          [uid, seed[0].slug],
+          [uid, scoringGame.slug],
         )
       ).rows[0].id
     const score = async (sid: string, n: number, id = uid) =>
@@ -63,10 +64,10 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
     assert.equal(await score(sid, 456), 456)
     await assert.rejects(score(sid, 455))
     await pg.query('select tick($1,$2,false,true)', [sid, uid])
-    await pg.query('insert into favorites values ($1,$2)', [uid, seed[0].slug])
-    await pg.query("insert into game_saves values ($1,$2,'{}')", [uid, seed[0].slug])
-    await store({ ...seed[0], version: '2.0.0', bundle: crypto.randomUUID() })
-    await store(seed[0])
+    await pg.query('insert into favorites values ($1,$2)', [uid, scoringGame.slug])
+    await pg.query("insert into game_saves values ($1,$2,'{}')", [uid, scoringGame.slug])
+    await store({ ...scoringGame, version: '2.0.0', bundle: crypto.randomUUID() })
+    await store(scoringGame)
     assert.equal(await score(await launch(), 120), 456)
     for (const table of ['favorites', 'game_saves', 'ranking'])
       assert.equal((await pg.query('select * from ' + table)).rows.length, 1)
@@ -91,7 +92,7 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
       (
         await pg.query<{ id: string | null }>('select write_developer_save($1,$2,$3,$4,$5,false) id', [
           owner,
-          seed[0].slug,
+          scoringGame.slug,
           token,
           revision,
           save,
@@ -128,14 +129,14 @@ test('real PostgreSQL migration, access boundaries, scoring, publishing and roll
       await assert.rejects(write(uid, null, '1'))
     }
     await pg.exec('reset role')
-    await store({ ...seed[0], score: 'low' })
+    await store({ ...scoringGame, score: 'low' })
     await pg.exec('delete from high_scores')
     assert.equal(await score(await launch(), 10000), 10000)
     assert.equal(await score(await launch(), 9200), 9200)
     await pg.exec('set role authenticated')
     assert.equal((await pg.query('select * from game_saves')).rows.length, 0)
     await assert.rejects(pg.query('delete from high_scores'))
-    await assert.rejects(store(seed[0]))
+    await assert.rejects(store(scoringGame))
     await pg.exec('set role anon')
     await assert.rejects(pg.query('select * from admin_roles'))
   } finally {

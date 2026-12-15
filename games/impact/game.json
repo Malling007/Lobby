@@ -1,0 +1,19 @@
+{
+  "slug": "impact",
+  "title": "IMPACT",
+  "description": "Knock rivals off floating arenas in a local platform fighter for up to four players. Build Impact to strike, escape or recover.",
+  "controls": "Choose fighters and press Ready. A/D move, W jumps twice, S drops, Shift dashes or dodges. Tap J three times on contact without holding a direction, hold K for heavy, L special, W + L recovers. I spends Impact. Esc pauses. Player two uses arrows, 1/2/3/4 and right Shift. Change controls in Settings.",
+  "categories": ["Action", "Multiplayer", "Arcade"],
+  "devices": ["Keyboard", "Controller", "Mouse"],
+  "version": "1.3.0",
+  "release": "2026-12-15",
+  "notes": "Atlas, Nova and Koi get new guards, runs and three-hit strings. Finish with an uppercut, energy burst or spinning kick.",
+  "score": "none",
+  "rate": 1,
+  "unit": "",
+  "ratio": 1.7777777777777777,
+  "featured": 0,
+  "status": "published",
+  "cover": "/art/impact.webp",
+  "thumbnail": "/art/impact-card.webp"
+}
